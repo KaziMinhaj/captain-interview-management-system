@@ -77,6 +77,8 @@ model User {
   inviteTokenHash String?
   inviteExpiresAt DateTime?
   lastActivityAt  DateTime?
+  failedLogins    Int        @default(0)
+  lockedUntil     DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -116,6 +118,7 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  mfaPending   Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
