@@ -1,0 +1,371 @@
+// Interview Management System: Phase 1 schema (see docs/SRS.md section 9.1).
+// Phase 2+ entities (Interview, Scorecard, Decision, Offer, EmailLog, Notification) are added later.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  ADMIN
+  RECRUITER
+  HIRING_MANAGER
+  INTERVIEWER
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  ON_HOLD
+  CLOSED
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+/// What a stage means. Admins can rename/reorder stages, but the kind drives rules.
+enum StageKind {
+  ACTIVE
+  HIRED
+  REJECTED
+  WITHDRAWN
+  WAITING
+}
+
+enum DocumentType {
+  CV
+  CERTIFICATE
+  ID_COPY
+  OFFER_LETTER
+  OTHER
+}
+
+enum RemarkType {
+  NOTE
+  CALL
+  INTERVIEW
+}
+
+// ---------- Users and auth ----------
+
+model User {
+  id              String     @id @default(cuid())
+  name            String
+  email           String     @unique
+  passwordHash    String?
+  role            Role
+  status          UserStatus @default(INVITED)
+  timeZone        String     @default("UTC")
+  totpSecret      String?
+  totpEnabled     Boolean    @default(false)
+  inviteTokenHash String?
+  inviteExpiresAt DateTime?
+  lastActivityAt  DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  hiringJobs      Job[]         @relation("JobHiringManager")
+  stageChanges    StageChange[]
+  remarks         Remark[]      @relation("RemarkAuthor")
+  hiddenRemarks   Remark[]      @relation("RemarkHiddenBy")
+  documents       Document[]
+  auditLogs       AuditLog[]
+  candidatesAdded Candidate[]   @relation("CandidateCreatedBy")
+}
+
+// Auth.js adapter tables (OIDC sign-in with Google / Microsoft)
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------- Admin-managed lists ----------
+
+model Source {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  active       Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  candidates   Candidate[]
+  applications Application[]
+}
+
+model RejectionReason {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  applications Application[]
+  stageChanges StageChange[]
+}
+
+model Tag {
+  id   String @id @default(cuid())
+  name String @unique
+
+  candidates CandidateTag[]
+}
+
+// ---------- Pipeline ----------
+
+model PipelineTemplate {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  isDefault Boolean @default(false)
+
+  stages Stage[]
+  jobs   Job[]
+}
+
+model Stage {
+  id         String    @id @default(cuid())
+  templateId String
+  name       String
+  order      Int
+  kind       StageKind @default(ACTIVE)
+
+  template     PipelineTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  applications Application[]
+  fromChanges  StageChange[]    @relation("StageChangeFrom")
+  toChanges    StageChange[]    @relation("StageChangeTo")
+
+  @@unique([templateId, order])
+  @@unique([templateId, name])
+}
+
+// ---------- Jobs ----------
+
+model Job {
+  id                 String         @id @default(cuid())
+  title              String
+  department         String?
+  location           String?
+  employmentType     EmploymentType @default(FULL_TIME)
+  description        String?
+  openings           Int            @default(1)
+  status             JobStatus      @default(DRAFT)
+  hiringManagerId    String?
+  pipelineTemplateId String
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  hiringManager    User?            @relation("JobHiringManager", fields: [hiringManagerId], references: [id])
+  pipelineTemplate PipelineTemplate @relation(fields: [pipelineTemplateId], references: [id])
+  applications     Application[]
+
+  @@index([status])
+  @@index([hiringManagerId])
+}
+
+// ---------- Candidates ----------
+
+model Candidate {
+  id                String    @id @default(cuid())
+  name              String
+  email             String?
+  /// Lower-cased, trimmed. Used for duplicate detection (FR-CVI-4).
+  emailNormalized   String?
+  phone             String?
+  /// Digits only, country code stripped. Used for duplicate detection (FR-CVI-4).
+  phoneNormalized   String?
+  currentEmployer   String?
+  linkedinUrl       String?
+  portfolioUrl      String?
+  yearsExperience   Decimal?  @db.Decimal(4, 1)
+  education         String?
+  expectedSalary    Decimal?  @db.Decimal(12, 2)
+  noticePeriod      String?
+  /// Where the paper CV is filed (FR-CVI-5).
+  paperLocation     String?
+  doNotRehire       Boolean   @default(false)
+  /// Consent record hook for data-protection compliance (NFR-SEC-6).
+  consentRecordedAt DateTime?
+  consentNote       String?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  createdBy    User?          @relation("CandidateCreatedBy", fields: [createdById], references: [id])
+  sourceId     String?
+  source       Source?        @relation(fields: [sourceId], references: [id])
+  applications Application[]
+  documents    Document[]
+  remarks      Remark[]
+  tags         CandidateTag[]
+
+  @@index([emailNormalized])
+  @@index([phoneNormalized])
+  @@index([updatedAt])
+}
+
+model CandidateTag {
+  candidateId String
+  tagId       String
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  tag       Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([candidateId, tagId])
+  @@index([tagId])
+}
+
+/// One candidate's candidacy for one job (FR-CAN-3, FR-PRO-7).
+model Application {
+  id                String    @id @default(cuid())
+  candidateId       String
+  jobId             String
+  stageId           String
+  sourceId          String?
+  applyDate         DateTime  @db.Date
+  rejectionReasonId String?
+  /// Waiting list fields (FR-WAI-1, FR-WAI-2).
+  waitingSince      DateTime?
+  followUpDate      DateTime? @db.Date
+  lastContactedAt   DateTime?
+  /// Set when this application was created by Reactivate (FR-WAI-5).
+  reactivatedFromId String?
+  joiningDate       DateTime? @db.Date
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  candidate       Candidate        @relation(fields: [candidateId], references: [id])
+  job             Job              @relation(fields: [jobId], references: [id])
+  stage           Stage            @relation(fields: [stageId], references: [id])
+  source          Source?          @relation(fields: [sourceId], references: [id])
+  rejectionReason RejectionReason? @relation(fields: [rejectionReasonId], references: [id])
+  reactivatedFrom Application?     @relation("Reactivation", fields: [reactivatedFromId], references: [id])
+  reactivations   Application[]    @relation("Reactivation")
+  stageChanges    StageChange[]
+  documents       Document[]
+
+  @@index([candidateId])
+  @@index([jobId])
+  @@index([stageId])
+  @@index([applyDate])
+  @@index([followUpDate])
+}
+
+model StageChange {
+  id            String   @id @default(cuid())
+  applicationId String
+  fromStageId   String?
+  toStageId     String
+  userId        String
+  comment       String?
+  reasonId      String?
+  createdAt     DateTime @default(now())
+
+  application Application      @relation(fields: [applicationId], references: [id])
+  fromStage   Stage?           @relation("StageChangeFrom", fields: [fromStageId], references: [id])
+  toStage     Stage            @relation("StageChangeTo", fields: [toStageId], references: [id])
+  user        User             @relation(fields: [userId], references: [id])
+  reason      RejectionReason? @relation(fields: [reasonId], references: [id])
+
+  @@index([applicationId, createdAt])
+}
+
+// ---------- Documents and remarks ----------
+
+model Document {
+  id            String       @id @default(cuid())
+  candidateId   String
+  applicationId String?
+  type          DocumentType @default(CV)
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  /// Key of the private blob in object storage.
+  blobKey       String
+  /// Extracted text for CV search (FR-LST-6).
+  text          String?
+  addedById     String
+  createdAt     DateTime     @default(now())
+
+  candidate   Candidate    @relation(fields: [candidateId], references: [id])
+  application Application? @relation(fields: [applicationId], references: [id])
+  addedBy     User         @relation(fields: [addedById], references: [id])
+
+  @@index([candidateId, createdAt])
+}
+
+/// Insert-only (FR-PRO-4). Corrections are new remarks; admins can hide.
+model Remark {
+  id          String     @id @default(cuid())
+  candidateId String
+  type        RemarkType @default(NOTE)
+  body        String
+  authorId    String
+  hidden      Boolean    @default(false)
+  hiddenById  String?
+  hiddenAt    DateTime?
+  createdAt   DateTime   @default(now())
+
+  candidate Candidate @relation(fields: [candidateId], references: [id])
+  author    User      @relation("RemarkAuthor", fields: [authorId], references: [id])
+  hiddenBy  User?     @relation("RemarkHiddenBy", fields: [hiddenById], references: [id])
+
+  @@index([candidateId, createdAt])
+}
+
+// ---------- Audit ----------
+
+/// Append-only (NFR-AUD-1). A DB trigger in the migration blocks UPDATE and DELETE.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+  @@index([actorId])
+}

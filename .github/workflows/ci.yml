@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: ims, POSTGRES_PASSWORD: ims, POSTGRES_DB: ims }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ims" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ims:ims@localhost:5432/ims?schema=public
+      SEED_ADMIN_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Migrations apply cleanly and seed runs
+        run: npx prisma migrate deploy && npm run db:seed
+      - run: npm run build
