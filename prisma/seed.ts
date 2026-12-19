@@ -64,6 +64,7 @@ async function main() {
       email,
       role: "ADMIN",
       status: "ACTIVE",
+      mustChangePassword: true,
       passwordHash: await argon2.hash(password),
     },
   });

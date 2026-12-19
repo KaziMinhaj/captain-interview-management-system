@@ -20,7 +20,7 @@ export default async function UsersPage() {
       <section className={`${cardCls} overflow-x-auto`} aria-label="All users">
         <table className="w-full text-left text-sm">
           <thead className="text-slate-500">
-            <tr><th className="pb-2">Name</th><th>Email</th><th>Status</th><th>2FA</th><th>Role</th><th></th></tr>
+            <tr><th className="pb-2">Name</th><th>Email</th><th>Status</th><th>Role</th><th></th></tr>
           </thead>
           <tbody>
             {users.map((u) => {
@@ -30,7 +30,6 @@ export default async function UsersPage() {
                   <td className="py-2 pr-2">{u.name}</td>
                   <td className="pr-2">{u.email}</td>
                   <td className="pr-2 capitalize">{u.status.toLowerCase()}</td>
-                  <td className="pr-2">{u.totpEnabled ? "On" : "Off"}</td>
                   <td className="pr-2">
                     <form action={changeRole} className="flex gap-2">
                       <input type="hidden" name="userId" value={u.id} />

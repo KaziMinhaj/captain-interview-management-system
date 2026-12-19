@@ -48,3 +48,6 @@ next-env.d.ts
 /src/generated/
 
 .vercel
+
+# uploaded files (local development)
+/.uploads/

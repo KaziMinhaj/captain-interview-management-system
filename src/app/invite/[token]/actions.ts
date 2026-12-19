@@ -33,6 +33,6 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
     data: { name, passwordHash: await hashPassword(password), status: "ACTIVE", inviteTokenHash: null, inviteExpiresAt: null },
   });
   await audit({ actorId: user.id, action: "user.invite_accepted", targetType: "User", targetId: user.id });
-  await createSession(user.id, false);
-  redirect(user.role === "ADMIN" ? "/account/2fa" : "/");
+  await createSession(user.id);
+  redirect("/");
 }

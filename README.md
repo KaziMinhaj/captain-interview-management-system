@@ -13,4 +13,6 @@ npm run db:seed             # sources, rejection reasons, default pipeline, admi
 npm run dev
 ```
 
-Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. See [docs/TESTING.md](docs/TESTING.md) for end-to-end, performance and backup notes.
+
+File storage: without `BLOB_READ_WRITE_TOKEN`, uploads go to `./.uploads` (git-ignored). In production set the token of a private Vercel Blob store.

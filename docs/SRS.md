@@ -344,7 +344,7 @@ Targets are sized for about 50 users and 20 open jobs (section 1.5).
 | NFR-SEC-1 | Security | All traffic uses HTTPS (TLS 1.2 or later). Data is encrypted at rest. |
 | NFR-SEC-2 | Security | Passwords are stored with a salted slow hash (bcrypt or Argon2). Sessions expire after 8 hours of inactivity at most. |
 | NFR-SEC-3 | Security | Role checks are enforced on the server for every request, not only hidden in the interface. |
-| NFR-SEC-4 | Security | Two-factor authentication is available for all users and required for admins. |
+| NFR-SEC-4 | Security | Removed by the owner's decision (2026-12-19): the system does not use two-factor authentication. Sign-in is protected by strong passwords (12+ characters), lockout after 5 failed attempts, and forced change of the seeded admin password. |
 | NFR-SEC-5 | Security | Uploaded files are scanned for malware and limited to allowed types and sizes. |
 | NFR-SEC-6 | Privacy | Candidate data can be exported and erased on request, and the system supports the data-protection law that applies to the company (for example GDPR). Interview feedback is visible only to roles in section 2.1. |
 | NFR-USA-1 | Usability | A recruiter completes the core tasks (add candidate, schedule interview, move stage) without training, tested with 5 users. |

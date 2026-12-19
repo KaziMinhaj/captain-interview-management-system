@@ -11,13 +11,12 @@ export const IDLE_MS = 8 * 60 * 60 * 1000;
 /** Only touch the DB to extend the session every 5 minutes. */
 const REFRESH_AFTER_MS = 5 * 60 * 1000;
 
-export async function createSession(userId: string, mfaPending: boolean) {
+export async function createSession(userId: string) {
   const token = newToken();
   await db.session.create({
     data: {
       userId,
       sessionToken: hashToken(token),
-      mfaPending,
       expires: new Date(Date.now() + IDLE_MS),
     },
   });
@@ -55,13 +54,11 @@ export const getSession = cache(async () => {
   return session;
 });
 
-/** Fully authenticated user (password and, if required, 2FA done). Redirects otherwise. */
+/** Signed-in user. Redirects to login, or to change-password when it is forced. */
 export async function requireUser() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.mfaPending) redirect("/login/2fa");
-  // Admins must have 2FA enabled (NFR-SEC-4).
-  if (session.user.role === "ADMIN" && !session.user.totpEnabled) redirect("/account/2fa");
+  if (session.user.mustChangePassword) redirect("/account/password");
   return session.user;
 }
 
