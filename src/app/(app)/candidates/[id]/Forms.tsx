@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
+import { DatePicker, SelectField } from "@/components/fields";
 import { FileUploader } from "@/components/FileUploader";
-import { btn2Cls, btnCls, inputCls, labelCls } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { addDocuments, addRemark, addTag, changeStatus, reactivate } from "./actions";
 
 type Opt = { id: string; name: string };
@@ -24,54 +28,55 @@ export function StatusForm(props: {
     <ActionForm action={changeStatus} className="mt-3 grid gap-3 sm:grid-cols-4 sm:items-end">
       <input type="hidden" name="candidateId" value={props.candidateId} />
       <input type="hidden" name="applicationId" value={props.applicationId} />
-      <div>
-        <label htmlFor={id} className={labelCls}>Change status</label>
-        <select id={id} name="toStageId" value={stageId} onChange={(e) => setStageId(e.target.value)} className={inputCls}>
-          <option value="">Choose...</option>
-          {props.stages.filter((s) => s.id !== props.currentStageId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>Change status</Label>
+        <SelectField
+          id={id}
+          name="toStageId"
+          options={props.stages.filter((s) => s.id !== props.currentStageId).map((s) => ({ value: s.id, label: s.name }))}
+          onValueChange={setStageId}
+        />
       </div>
       {reject && (
-        <div>
-          <label htmlFor={`${id}-r`} className={labelCls}>Reason *</label>
-          <select id={`${id}-r`} name="reasonId" required className={inputCls}>
-            <option value="">Choose...</option>
-            {props.reasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-r`}>Reason *</Label>
+          <SelectField id={`${id}-r`} name="reasonId" options={props.reasons.map((r) => ({ value: r.id, label: r.name }))} />
         </div>
       )}
       {kind === "WAITING" && (
-        <div>
-          <label htmlFor={`${id}-f`} className={labelCls}>Follow-up date</label>
-          <input id={`${id}-f`} name="followUpDate" type="date" className={inputCls} />
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-f`}>Follow-up date</Label>
+          <DatePicker id={`${id}-f`} name="followUpDate" />
         </div>
       )}
-      <div className={comment ? "sm:col-span-4" : ""}>
-        <label htmlFor={`${id}-c`} className={labelCls}>Comment{kind === "REJECTED" || kind === "WAITING" ? " *" : ""}</label>
-        <textarea id={`${id}-c`} name="comment" rows={comment ? 2 : 1} required={kind === "REJECTED" || kind === "WAITING"} className={inputCls} />
+      <div className={comment ? "space-y-1.5 sm:col-span-4" : "space-y-1.5"}>
+        <Label htmlFor={`${id}-c`}>Comment{kind === "REJECTED" || kind === "WAITING" ? " *" : ""}</Label>
+        <Textarea id={`${id}-c`} name="comment" rows={comment ? 2 : 1} required={kind === "REJECTED" || kind === "WAITING"} />
       </div>
-      <div><button className={btnCls} disabled={!stageId}>Move</button></div>
+      <div><Button type="submit" disabled={!stageId}>Move</Button></div>
     </ActionForm>
   );
 }
 
 export function ReactivateForm(props: { candidateId: string; applicationId: string; jobs: { id: string; title: string }[]; defaultJobId: string }) {
   return (
-    <ActionForm action={reactivate} className="mt-3 flex flex-wrap items-end gap-3 rounded-md bg-indigo-50 p-3">
+    <ActionForm action={reactivate} className="mt-3 flex flex-wrap items-end gap-3 rounded-lg bg-muted p-3">
       <input type="hidden" name="candidateId" value={props.candidateId} />
       <input type="hidden" name="applicationId" value={props.applicationId} />
-      <div>
-        <label htmlFor={`re-${props.applicationId}`} className={labelCls}>Reactivate for position</label>
-        <select id={`re-${props.applicationId}`} name="jobId" defaultValue={props.jobs.some((j) => j.id === props.defaultJobId) ? props.defaultJobId : ""} className={inputCls}>
-          <option value="">Choose...</option>
-          {props.jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-        </select>
+      <div className="w-56 space-y-1.5">
+        <Label htmlFor={`re-${props.applicationId}`}>Reactivate for position</Label>
+        <SelectField
+          id={`re-${props.applicationId}`}
+          name="jobId"
+          options={props.jobs.map((j) => ({ value: j.id, label: j.title }))}
+          defaultValue={props.jobs.some((j) => j.id === props.defaultJobId) ? props.defaultJobId : ""}
+        />
       </div>
-      <div className="min-w-48 flex-1">
-        <label htmlFor={`rec-${props.applicationId}`} className={labelCls}>Comment</label>
-        <input id={`rec-${props.applicationId}`} name="comment" className={inputCls} />
+      <div className="min-w-48 flex-1 space-y-1.5">
+        <Label htmlFor={`rec-${props.applicationId}`}>Comment</Label>
+        <Input id={`rec-${props.applicationId}`} name="comment" />
       </div>
-      <button className={btnCls}>Reactivate (new application dated today)</button>
+      <Button type="submit">Reactivate (new application dated today)</Button>
     </ActionForm>
   );
 }
@@ -81,19 +86,17 @@ export function RemarkForm({ candidateId }: { candidateId: string }) {
     <ActionForm action={addRemark} className="space-y-3">
       <input type="hidden" name="candidateId" value={candidateId} />
       <div className="flex flex-wrap gap-3">
-        <div>
-          <label htmlFor="rm-type" className={labelCls}>Type</label>
-          <select id="rm-type" name="type" className={inputCls}>
-            <option value="NOTE">Note</option><option value="CALL">Call</option><option value="INTERVIEW">Interview</option>
-          </select>
+        <div className="w-36 space-y-1.5">
+          <Label htmlFor="rm-type">Type</Label>
+          <SelectField id="rm-type" name="type" defaultValue="NOTE" options={[{ value: "NOTE", label: "Note" }, { value: "CALL", label: "Call" }, { value: "INTERVIEW", label: "Interview" }]} />
         </div>
-        <div className="min-w-60 flex-1">
-          <label htmlFor="rm-body" className={labelCls}>Remark</label>
-          <textarea id="rm-body" name="body" rows={2} required className={inputCls} />
+        <div className="min-w-60 flex-1 space-y-1.5">
+          <Label htmlFor="rm-body">Remark</Label>
+          <Textarea id="rm-body" name="body" rows={2} required />
         </div>
       </div>
-      <p className="text-xs text-slate-500">Remarks cannot be edited or deleted. Add a new remark to correct one.</p>
-      <button className={btnCls}>Add remark</button>
+      <p className="text-xs text-muted-foreground">Remarks cannot be edited or deleted. Add a new remark to correct one.</p>
+      <Button type="submit">Add remark</Button>
     </ActionForm>
   );
 }
@@ -104,15 +107,12 @@ export function DocumentForm(props: { candidateId: string; applications: { id: s
       <input type="hidden" name="candidateId" value={props.candidateId} />
       <FileUploader mode={props.storageMode} />
       {props.applications.length > 1 && (
-        <div>
-          <label htmlFor="doc-app" className={labelCls}>Link to application</label>
-          <select id="doc-app" name="applicationId" className={inputCls}>
-            <option value="">Not linked</option>
-            {props.applications.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
+        <div className="max-w-sm space-y-1.5">
+          <Label htmlFor="doc-app">Link to application</Label>
+          <SelectField id="doc-app" name="applicationId" placeholder="Not linked" options={[{ value: "", label: "Not linked" }, ...props.applications.map((a) => ({ value: a.id, label: a.label }))]} />
         </div>
       )}
-      <button className={btn2Cls}>Add to profile</button>
+      <Button type="submit" variant="outline">Add to profile</Button>
     </ActionForm>
   );
 }
@@ -121,8 +121,8 @@ export function TagForm({ candidateId }: { candidateId: string }) {
   return (
     <ActionForm action={addTag} className="flex gap-2">
       <input type="hidden" name="candidateId" value={candidateId} />
-      <input name="name" aria-label="New tag" placeholder="Add skill or tag" maxLength={40} list="all-tags" className={inputCls} />
-      <button className={btn2Cls}>Add</button>
+      <Input name="name" aria-label="New tag" placeholder="Add skill or tag" maxLength={40} list="all-tags" />
+      <Button type="submit" variant="outline">Add</Button>
     </ActionForm>
   );
 }

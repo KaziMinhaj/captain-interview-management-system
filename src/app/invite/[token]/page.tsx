@@ -11,13 +11,13 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!user) {
     return (
       <AuthCard title="Invitation not valid">
-        <p className="text-sm text-slate-600">This invitation is invalid or has expired. Ask an admin for a new one.</p>
+        <p className="text-sm text-muted-foreground">This invitation is invalid or has expired. Ask an admin for a new one.</p>
       </AuthCard>
     );
   }
   return (
     <AuthCard title="Welcome">
-      <p className="mb-4 text-sm text-slate-600">Set a password for {user.email}.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Set a password for {user.email}.</p>
       <AcceptInviteForm token={token} name={user.name} />
     </AuthCard>
   );

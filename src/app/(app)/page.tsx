@@ -3,7 +3,16 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/authz";
 import { requireUser } from "@/lib/session";
 import { PAGE_SIZE, parseListParams, queryCandidates, statusCounts, type ListParams, type SortKey } from "@/lib/candidate-list";
-import { btn2Cls, btnCls, cardCls, inputCls, labelCls } from "@/components/ui";
+import { DatePicker, SelectField } from "@/components/fields";
+import { LinkButton } from "@/components/LinkButton";
+import { PageNav } from "@/components/PageNav";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const fmt = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "-");
 
@@ -38,115 +47,122 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     const active = p.sort === key;
     const dir = active && p.dir === "asc" ? "desc" : "asc";
     return (
-      <Link href={`/?${qs(p, { sort: key, dir, page: 1 })}`} aria-sort={active ? (p.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <Link className="hover:underline" href={`/?${qs(p, { sort: key, dir, page: 1 })}`} aria-sort={active ? (p.dir === "asc" ? "ascending" : "descending") : undefined}>
         {text}{active ? (p.dir === "asc" ? " ▲" : " ▼") : ""}
       </Link>
     );
   };
   const totalAll = counts.reduce((n, c) => n + c.n, 0);
+  const opt = (rows: { id: string; name?: string; title?: string }[]) => [{ value: "", label: "All" }, ...rows.map((r) => ({ value: r.id, label: (r.name ?? r.title) as string }))];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-slate-900">Candidates</h1>
+        <h1 className="text-xl font-semibold">Candidates</h1>
         <div className="flex gap-2">
-          <a className={btn2Cls} href={`/api/candidates/export?${qs(p, { page: 1 })}`}>Export CSV</a>
-          {can(user, "candidate.write") && <Link className={btnCls} href="/candidates/new">Add candidate</Link>}
+          <Button variant="outline" nativeButton={false} render={<a href={`/api/candidates/export?${qs(p, { page: 1 })}`} />}>Export CSV</Button>
+          {can(user, "candidate.write") && <LinkButton href="/candidates/new">Add candidate</LinkButton>}
         </div>
       </div>
 
       {due > 0 && (
-        <Link href="/waiting?due=1" className="block rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong>{due}</strong> waiting-list candidate{due === 1 ? " is" : "s are"} due for follow-up. Open the list →
-        </Link>
+        <Alert className="border-amber-300 bg-amber-50 text-amber-900">
+          <AlertDescription className="text-inherit">
+            <Link href="/waiting?due=1" className="block">
+              <strong>{due}</strong> waiting-list candidate{due === 1 ? " is" : "s are"} due for follow-up. Open the list →
+            </Link>
+          </AlertDescription>
+        </Alert>
       )}
 
-      <nav aria-label="Status" className="flex flex-wrap gap-2 text-sm">
-        <Link className={p.status ? btn2Cls : btnCls} href={`/?${qs(p, { status: "", page: 1 })}`}>All ({totalAll})</Link>
+      <nav aria-label="Status" className="flex flex-wrap gap-2">
+        <LinkButton variant={p.status ? "outline" : "default"} size="sm" href={`/?${qs(p, { status: "", page: 1 })}`}>All ({totalAll})</LinkButton>
         {counts.map((c) => (
-          <Link key={c.status} className={p.status === c.status ? btnCls : btn2Cls} href={`/?${qs(p, { status: c.status, page: 1 })}`}>
+          <LinkButton key={c.status} variant={p.status === c.status ? "default" : "outline"} size="sm" href={`/?${qs(p, { status: c.status, page: 1 })}`}>
             {c.status} ({c.n})
-          </Link>
+          </LinkButton>
         ))}
       </nav>
 
-      <form method="get" className={`${cardCls} grid gap-3 sm:grid-cols-3 lg:grid-cols-6`} aria-label="Filters">
-        <div className="lg:col-span-2">
-          <label htmlFor="q" className={labelCls}>Search name, phone, email or CV text</label>
-          <input id="q" name="q" defaultValue={p.q} className={inputCls} />
-        </div>
-        <div>
-          <label htmlFor="job" className={labelCls}>Position</label>
-          <select id="job" name="job" defaultValue={p.job} className={inputCls}>
-            <option value="">All</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="source" className={labelCls}>Source</label>
-          <select id="source" name="source" defaultValue={p.source} className={inputCls}>
-            <option value="">All</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="tag" className={labelCls}>Tag</label>
-          <select id="tag" name="tag" defaultValue={p.tag} className={inputCls}>
-            <option value="">All</option>{tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="from" className={labelCls}>Applied from</label>
-          <input id="from" name="from" type="date" defaultValue={p.from} className={inputCls} />
-        </div>
-        <div>
-          <label htmlFor="to" className={labelCls}>Applied to</label>
-          <input id="to" name="to" type="date" defaultValue={p.to} className={inputCls} />
-        </div>
-        <input type="hidden" name="status" value={p.status} />
-        <input type="hidden" name="sort" value={p.sort} />
-        <input type="hidden" name="dir" value={p.dir} />
-        <div className="flex items-end gap-2">
-          <button className={btnCls}>Apply</button>
-          <Link className={btn2Cls} href="/">Clear</Link>
-        </div>
-      </form>
+      <Card>
+        <CardContent>
+          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Filters">
+            <div className="space-y-1.5 lg:col-span-2">
+              <Label htmlFor="q">Search name, phone, email or CV text</Label>
+              <Input id="q" name="q" defaultValue={p.q} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="job">Position</Label>
+              <SelectField id="job" name="job" options={opt(jobs)} defaultValue={p.job} placeholder="All" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="source">Source</Label>
+              <SelectField id="source" name="source" options={opt(sources)} defaultValue={p.source} placeholder="All" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="tag">Tag</Label>
+              <SelectField id="tag" name="tag" options={opt(tags)} defaultValue={p.tag} placeholder="All" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="from">Applied from</Label>
+              <DatePicker id="from" name="from" defaultValue={p.from} placeholder="Any date" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="to">Applied to</Label>
+              <DatePicker id="to" name="to" defaultValue={p.to} placeholder="Any date" />
+            </div>
+            <input type="hidden" name="status" value={p.status} />
+            <input type="hidden" name="sort" value={p.sort} />
+            <input type="hidden" name="dir" value={p.dir} />
+            <div className="flex items-end gap-2">
+              <Button type="submit">Apply</Button>
+              <LinkButton variant="outline" href="/">Clear</LinkButton>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
-      <section className={`${cardCls} overflow-x-auto p-0`} aria-label="Candidate list">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
+      <Card className="py-0" aria-label="Candidate list">
+        <Table>
+          <TableHeader>
+            <TableRow>
               {([["name", "Name"], ["phone", "Phone"], ["position", "Position"], ["status", "Status"], ["source", "Source"], ["applyDate", "Applied"]] as [SortKey, string][]).map(([k, t]) => (
-                <th key={k} scope="col" className="px-3 py-2 font-medium">{sortLink(k, t)}</th>
+                <TableHead key={k} scope="col">{sortLink(k, t)}</TableHead>
               ))}
-              <th scope="col" className="px-3 py-2 font-medium">Interview</th>
-              <th scope="col" className="px-3 py-2 font-medium">{sortLink("updated", "Updated")}</th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead scope="col">Interview</TableHead>
+              <TableHead scope="col">{sortLink("updated", "Updated")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
-                <td className="px-3 py-2">
-                  <Link className="font-medium text-indigo-700 hover:underline" href={`/candidates/${r.id}?from=${encodeURIComponent(here)}`}>{r.name}</Link>
-                  {r.doNotRehire && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">Do not rehire</span>}
-                </td>
-                <td className="px-3 py-2">{r.phone ?? "-"}</td>
-                <td className="px-3 py-2">{r.position}</td>
-                <td className="px-3 py-2">{r.status}</td>
-                <td className="px-3 py-2">{r.source ?? "-"}</td>
-                <td className="px-3 py-2">{fmt(r.applyDate)}</td>
-                <td className="px-3 py-2">{fmt(r.interviewDate)}</td>
-                <td className="px-3 py-2">{fmt(r.lastUpdated)}</td>
-              </tr>
+              <TableRow key={r.id}>
+                <TableCell>
+                  <Link className="font-medium text-primary hover:underline" href={`/candidates/${r.id}?from=${encodeURIComponent(here)}`}>{r.name}</Link>
+                  {r.doNotRehire && <Badge variant="destructive" className="ml-2">Do not rehire</Badge>}
+                </TableCell>
+                <TableCell>{r.phone ?? "-"}</TableCell>
+                <TableCell>{r.position}</TableCell>
+                <TableCell><Badge variant="secondary">{r.status}</Badge></TableCell>
+                <TableCell>{r.source ?? "-"}</TableCell>
+                <TableCell>{fmt(r.applyDate)}</TableCell>
+                <TableCell>{fmt(r.interviewDate)}</TableCell>
+                <TableCell>{fmt(r.lastUpdated)}</TableCell>
+              </TableRow>
             ))}
-            {rows.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">No candidates match.</td></tr>}
-          </tbody>
-        </table>
-      </section>
+            {rows.length === 0 && <TableRow><TableCell colSpan={8} className="py-6 text-center text-muted-foreground">No candidates match.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
 
-      <nav aria-label="Pagination" className="flex items-center gap-3 text-sm">
-        {p.page > 1 && <Link className={btn2Cls} href={`/?${qs(p, { page: p.page - 1 })}`}>Previous</Link>}
-        <span>{total} candidates, page {p.page} of {pages}</span>
-        {p.page < pages && <Link className={btn2Cls} href={`/?${qs(p, { page: p.page + 1 })}`}>Next</Link>}
-      </nav>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm text-muted-foreground">{total} candidates</span>
+        <PageNav
+          page={p.page}
+          pages={pages}
+          prevHref={p.page > 1 ? `/?${qs(p, { page: p.page - 1 })}` : null}
+          nextHref={p.page < pages ? `/?${qs(p, { page: p.page + 1 })}` : null}
+        />
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
-import { FormError } from "@/components/AuthCard";
+import { FormError, FormNotice } from "@/components/AuthCard";
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 
@@ -19,8 +19,10 @@ export function ActionForm({
   return (
     <form action={formAction} className={className}>
       <FormError message={state?.error} />
-      {state?.ok && <p role="status" className="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{state.ok}</p>}
-      <fieldset disabled={pending} className="contents">{children}</fieldset>
+      {state?.ok && <FormNotice>{state.ok}</FormNotice>}
+      <fieldset disabled={pending} className="contents">
+        {children}
+      </fieldset>
     </form>
   );
 }

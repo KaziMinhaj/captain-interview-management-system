@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 import { FormError } from "@/components/AuthCard";
-import { btnCls, inputCls, labelCls } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { changePassword } from "./actions";
 
 export function PasswordForm() {
@@ -10,19 +12,19 @@ export function PasswordForm() {
   return (
     <form action={action} className="space-y-4">
       <FormError message={state?.error} />
-      <div>
-        <label htmlFor="current" className={labelCls}>Current password</label>
-        <input id="current" name="current" type="password" autoComplete="current-password" required className={inputCls} />
+      <div className="space-y-1.5">
+        <Label htmlFor="current">Current password</Label>
+        <Input id="current" name="current" type="password" autoComplete="current-password" required />
       </div>
-      <div>
-        <label htmlFor="password" className={labelCls}>New password (12+ characters)</label>
-        <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required className={inputCls} />
+      <div className="space-y-1.5">
+        <Label htmlFor="password">New password (12+ characters)</Label>
+        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
       </div>
-      <div>
-        <label htmlFor="confirm" className={labelCls}>Confirm new password</label>
-        <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required className={inputCls} />
+      <div className="space-y-1.5">
+        <Label htmlFor="confirm">Confirm new password</Label>
+        <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required />
       </div>
-      <button type="submit" disabled={pending} className={`${btnCls} w-full`}>Change password</button>
+      <Button type="submit" disabled={pending} className="w-full">Change password</Button>
     </form>
   );
 }

@@ -3,32 +3,34 @@ import type { ReactNode } from "react";
 import { can } from "@/lib/authz";
 import { requireUser } from "@/lib/session";
 import { logout } from "@/app/login/actions";
-import { btn2Cls } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/LinkButton";
+import { Separator } from "@/components/ui/separator";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const admin = can(user, "users.manage");
-  const link = "rounded px-2 py-1 text-sm text-slate-700 hover:bg-slate-100";
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <nav aria-label="Main" className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3">
-          <Link href="/" className="mr-4 font-semibold text-indigo-700">IMS</Link>
-          <Link href="/" className={link}>Candidates</Link>
-          {can(user, "candidate.write") && <Link href="/candidates/new" className={link}>Add candidate</Link>}
-          {can(user, "candidate.write") && <Link href="/waiting" className={link}>Waiting list</Link>}
-          {can(user, "job.write") && <Link href="/jobs" className={link}>Positions</Link>}
+    <div className="min-h-screen bg-muted/40">
+      <header className="border-b bg-background">
+        <nav aria-label="Main" className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-2">
+          <Link href="/" className="mr-3 font-semibold text-primary">IMS</Link>
+          <LinkButton href="/" variant="ghost" size="sm">Candidates</LinkButton>
+          {can(user, "candidate.write") && <LinkButton href="/candidates/new" variant="ghost" size="sm">Add candidate</LinkButton>}
+          {can(user, "candidate.write") && <LinkButton href="/waiting" variant="ghost" size="sm">Waiting list</LinkButton>}
+          {can(user, "job.write") && <LinkButton href="/jobs" variant="ghost" size="sm">Positions</LinkButton>}
           {admin && (
             <>
-              <Link href="/admin/users" className={link}>Users</Link>
-              <Link href="/admin/lists" className={link}>Lists</Link>
-              <Link href="/admin/audit" className={link}>Audit log</Link>
+              <Separator orientation="vertical" className="mx-1 h-5" />
+              <LinkButton href="/admin/users" variant="ghost" size="sm">Users</LinkButton>
+              <LinkButton href="/admin/lists" variant="ghost" size="sm">Lists</LinkButton>
+              <LinkButton href="/admin/audit" variant="ghost" size="sm">Audit log</LinkButton>
             </>
           )}
-          <span className="ml-auto text-sm text-slate-500">{user.name} ({user.role.toLowerCase().replace("_", " ")})</span>
-          <Link href="/account/password" className={link}>Change password</Link>
+          <span className="ml-auto text-sm text-muted-foreground">{user.name} ({user.role.toLowerCase().replace("_", " ")})</span>
+          <LinkButton href="/account/password" variant="ghost" size="sm">Change password</LinkButton>
           <form action={logout}>
-            <button className={btn2Cls}>Sign out</button>
+            <Button type="submit" variant="outline" size="sm">Sign out</Button>
           </form>
         </nav>
       </header>

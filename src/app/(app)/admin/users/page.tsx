@@ -1,9 +1,15 @@
 import { db } from "@/lib/db";
 import { requireCan, requireUser } from "@/lib/session";
-import { btn2Cls, cardCls } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SelectField } from "@/components/fields";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { changeRole, setUserActive } from "./actions";
 import { ROLES } from "@/lib/roles";
 import { InviteForm, ReissueForm } from "./InviteForms";
+
+const roleOptions = ROLES.map(([value, label]) => ({ value, label }));
 
 export default async function UsersPage() {
   await requireCan("users.manage");
@@ -12,50 +18,53 @@ export default async function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-slate-900">Users</h1>
-      <section className={cardCls} aria-labelledby="invite-h">
-        <h2 id="invite-h" className="mb-3 font-medium text-slate-900">Invite a user</h2>
-        <InviteForm />
-      </section>
-      <section className={`${cardCls} overflow-x-auto`} aria-label="All users">
-        <table className="w-full text-left text-sm">
-          <thead className="text-slate-500">
-            <tr><th className="pb-2">Name</th><th>Email</th><th>Status</th><th>Role</th><th></th></tr>
-          </thead>
-          <tbody>
-            {users.map((u) => {
-              const self = u.id === me.id;
-              return (
-                <tr key={u.id} className="border-t border-slate-100 align-top">
-                  <td className="py-2 pr-2">{u.name}</td>
-                  <td className="pr-2">{u.email}</td>
-                  <td className="pr-2 capitalize">{u.status.toLowerCase()}</td>
-                  <td className="pr-2">
-                    <form action={changeRole} className="flex gap-2">
-                      <input type="hidden" name="userId" value={u.id} />
-                      <select name="role" defaultValue={u.role} disabled={self} aria-label={`Role for ${u.name}`}
-                        className="rounded-md border border-slate-300 px-2 py-1 text-sm">
-                        {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                      </select>
-                      {!self && <button className={btn2Cls}>Save</button>}
-                    </form>
-                  </td>
-                  <td className="space-y-2 py-2">
-                    {!self && (
-                      <form action={setUserActive}>
+      <h1 className="text-xl font-semibold">Users</h1>
+      <Card aria-labelledby="invite-h">
+        <CardHeader><CardTitle id="invite-h">Invite a user</CardTitle></CardHeader>
+        <CardContent><InviteForm /></CardContent>
+      </Card>
+      <Card aria-label="All users">
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Status</TableHead><TableHead>Role</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => {
+                const self = u.id === me.id;
+                return (
+                  <TableRow key={u.id} className="align-top">
+                    <TableCell>{u.name}</TableCell>
+                    <TableCell>{u.email}</TableCell>
+                    <TableCell>
+                      <Badge variant={u.status === "ACTIVE" ? "secondary" : "outline"} className="capitalize">{u.status.toLowerCase()}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <form action={changeRole} className="flex items-center gap-2">
                         <input type="hidden" name="userId" value={u.id} />
-                        <input type="hidden" name="active" value={u.status === "DEACTIVATED" ? "true" : "false"} />
-                        <button className={btn2Cls}>{u.status === "DEACTIVATED" ? "Reactivate" : "Deactivate"}</button>
+                        <SelectField name="role" options={roleOptions} defaultValue={u.role} disabled={self} aria-label={`Role for ${u.name}`} className="w-40" />
+                        {!self && <Button type="submit" variant="outline" size="sm">Save</Button>}
                       </form>
-                    )}
-                    {u.status === "INVITED" && <ReissueForm userId={u.id} />}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
+                    </TableCell>
+                    <TableCell className="space-y-2">
+                      {!self && (
+                        <form action={setUserActive}>
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input type="hidden" name="active" value={u.status === "DEACTIVATED" ? "true" : "false"} />
+                          <Button type="submit" variant={u.status === "DEACTIVATED" ? "outline" : "destructive"} size="sm">
+                            {u.status === "DEACTIVATED" ? "Reactivate" : "Deactivate"}
+                          </Button>
+                        </form>
+                      )}
+                      {u.status === "INVITED" && <ReissueForm userId={u.id} />}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

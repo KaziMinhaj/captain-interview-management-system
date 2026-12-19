@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { requireCan } from "@/lib/session";
-import { cardCls } from "@/components/ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
 import { defaultTemplate } from "@/lib/candidates";
 import { storageMode } from "@/lib/storage";
 import { IntakeForm } from "./IntakeForm";
@@ -17,18 +18,24 @@ export default async function NewCandidatePage({ searchParams }: { searchParams:
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Add candidate</h1>
-      {saved && <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Saved {saved}. Add the next one below.</p>}
-      <section className={cardCls}>
-        <IntakeForm
-          sources={sources}
-          jobs={jobs}
-          reasons={reasons}
-          stages={template.stages.map((s) => ({ name: s.name, kind: s.kind }))}
-          today={new Date().toISOString().slice(0, 10)}
-          storageMode={storageMode()}
-        />
-      </section>
+      <h1 className="text-xl font-semibold">Add candidate</h1>
+      {saved && (
+        <Alert role="status" className="border-emerald-200 bg-emerald-50 text-emerald-900">
+          <AlertDescription className="text-inherit">Saved {saved}. Add the next one below.</AlertDescription>
+        </Alert>
+      )}
+      <Card>
+        <CardContent>
+          <IntakeForm
+            sources={sources}
+            jobs={jobs}
+            reasons={reasons}
+            stages={template.stages.map((s) => ({ name: s.name, kind: s.kind }))}
+            today={new Date().toISOString().slice(0, 10)}
+            storageMode={storageMode()}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/AuthCard";
+import { DatePicker, SelectField } from "@/components/fields";
 import { FileUploader } from "@/components/FileUploader";
-import { btn2Cls, btnCls, inputCls, labelCls } from "@/components/ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { createCandidate } from "./actions";
 
 type Opt = { id: string; name: string };
@@ -20,8 +25,8 @@ export function IntakeForm(props: {
 }) {
   const [state, action, pending] = useActionState(createCandidate, undefined);
   const v = state?.values ?? {};
-  // The selects below are uncontrolled (defaultValue) so React's post-submit form reset and the
-  // values restored from the server state agree. State only drives which extra fields show.
+  // The fields below keep their own value and are re-mounted (key) when the server returns values,
+  // so a post-submit form reset and the values restored from the server state agree.
   const [stageName, setStageName] = useState("Applied");
   const [hasJob, setHasJob] = useState(false);
   const kind = props.stages.find((s) => s.name === stageName)?.kind ?? "ACTIVE";
@@ -32,104 +37,104 @@ export function IntakeForm(props: {
     <form action={action} className="space-y-4">
       <FormError message={state?.error} />
       {state?.duplicates && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm">
-          <p className="font-medium text-amber-900">This person may already be in the system.</p>
-          <ul className="mt-2 space-y-3">
-            {state.duplicates.map((c) => (
-              <li key={c.id} className="rounded border border-amber-200 bg-white p-3">
-                <p><Link className="font-medium text-indigo-700 underline" href={`/candidates/${c.id}`} target="_blank">{c.name}</Link>
-                  {" "}{c.phone ?? ""} {c.email ?? ""}</p>
-                <p className="text-slate-600">{c.applications} application(s){c.lastApplyDate ? `, last applied ${c.lastApplyDate.toISOString().slice(0, 10)}` : ""}</p>
-                <button type="submit" name="resolution" value={`attach:${c.id}`} className={`${btnCls} mt-2`}>
-                  Add this CV to {c.name}&apos;s profile
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="submit" name="resolution" value="new" className={`${btn2Cls} mt-3`}>It is a different person, create a new profile</button>
-        </div>
+        <Alert role="alert" className="border-amber-300 bg-amber-50 text-amber-900">
+          <AlertDescription className="text-inherit">
+            <p className="font-medium">This person may already be in the system.</p>
+            <ul className="mt-2 space-y-3">
+              {state.duplicates.map((c) => (
+                <li key={c.id} className="rounded border border-amber-200 bg-background p-3 text-foreground">
+                  <p>
+                    <Link className="font-medium text-primary underline" href={`/candidates/${c.id}`} target="_blank">{c.name}</Link>{" "}
+                    {c.phone ?? ""} {c.email ?? ""}
+                  </p>
+                  <p className="text-muted-foreground">{c.applications} application(s){c.lastApplyDate ? `, last applied ${c.lastApplyDate.toISOString().slice(0, 10)}` : ""}</p>
+                  <Button type="submit" name="resolution" value={`attach:${c.id}`} className="mt-2">
+                    Add this CV to {c.name}&apos;s profile
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <Button type="submit" name="resolution" value="new" variant="outline" className="mt-3">It is a different person, create a new profile</Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       <div key={JSON.stringify(state?.values ?? {})} className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <label htmlFor="name" className={labelCls}>Name *</label>
-          <input id="name" name="name" required defaultValue={v.name} autoComplete="off" className={inputCls} />
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="name">Name *</Label>
+          <Input id="name" name="name" required defaultValue={v.name} autoComplete="off" />
         </div>
-        <div>
-          <label htmlFor="phone" className={labelCls}>Phone</label>
-          <input id="phone" name="phone" type="tel" defaultValue={v.phone} autoComplete="off" className={inputCls} />
+        <div className="space-y-1.5">
+          <Label htmlFor="phone">Phone</Label>
+          <Input id="phone" name="phone" type="tel" defaultValue={v.phone} autoComplete="off" />
         </div>
-        <div>
-          <label htmlFor="email" className={labelCls}>Email</label>
-          <input id="email" name="email" type="email" defaultValue={v.email} autoComplete="off" className={inputCls} />
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" name="email" type="email" defaultValue={v.email} autoComplete="off" />
         </div>
-        <p className="-mt-2 text-xs text-slate-500 sm:col-span-2">Name and either phone or email are required.</p>
+        <p className="-mt-2 text-xs text-muted-foreground sm:col-span-2">Name and either phone or email are required.</p>
 
-        <div>
-          <label htmlFor="jobId" className={labelCls}>Position applied for *</label>
-          <select id="jobId" name="jobId" defaultValue={v.jobId ?? ""} onChange={(e) => setHasJob(!!e.target.value)} className={inputCls}>
-            <option value="">{props.jobs.length ? "Choose..." : "No open positions"}</option>
-            {props.jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-          </select>
+        <div className="space-y-1.5">
+          <Label htmlFor="jobId">Position applied for *</Label>
+          <SelectField
+            id="jobId"
+            name="jobId"
+            defaultValue={v.jobId ?? ""}
+            placeholder={props.jobs.length ? "Choose..." : "No open positions"}
+            options={props.jobs.map((j) => ({ value: j.id, label: j.title }))}
+            onValueChange={(val) => setHasJob(!!val)}
+          />
         </div>
-        <div>
-          <label htmlFor="newJobTitle" className={labelCls}>Or add a new position</label>
-          <input id="newJobTitle" name="newJobTitle" defaultValue={v.newJobTitle} disabled={hasJob} className={inputCls} />
-        </div>
-
-        <div>
-          <label htmlFor="sourceId" className={labelCls}>Source</label>
-          <select id="sourceId" name="sourceId" defaultValue={v.sourceId ?? ""} className={inputCls}>
-            <option value="">Not set</option>
-            {props.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="applyDate" className={labelCls}>Apply date</label>
-          <input id="applyDate" name="applyDate" type="date" required defaultValue={v.applyDate ?? props.today} className={inputCls} />
+        <div className="space-y-1.5">
+          <Label htmlFor="newJobTitle">Or add a new position</Label>
+          <Input id="newJobTitle" name="newJobTitle" defaultValue={v.newJobTitle} disabled={hasJob} />
         </div>
 
-        <div>
-          <label htmlFor="stageName" className={labelCls}>Status</label>
-          <select id="stageName" name="stageName" defaultValue={v.stageName ?? "Applied"} onChange={(e) => setStageName(e.target.value)} className={inputCls}>
-            {props.stages.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
-          </select>
+        <div className="space-y-1.5">
+          <Label htmlFor="sourceId">Source</Label>
+          <SelectField id="sourceId" name="sourceId" defaultValue={v.sourceId ?? ""} placeholder="Not set" options={[{ value: "", label: "Not set" }, ...props.sources.map((s) => ({ value: s.id, label: s.name }))]} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="applyDate">Apply date</Label>
+          <DatePicker id="applyDate" name="applyDate" defaultValue={v.applyDate ?? props.today} clearable={false} />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="stageName">Status</Label>
+          <SelectField id="stageName" name="stageName" defaultValue={v.stageName ?? "Applied"} options={props.stages.map((s) => ({ value: s.name, label: s.name }))} onValueChange={setStageName} />
         </div>
         {showReason && (
-          <div>
-            <label htmlFor="reasonId" className={labelCls}>Reason *</label>
-            <select id="reasonId" name="reasonId" defaultValue={v.reasonId ?? ""} required className={inputCls}>
-              <option value="">Choose...</option>
-              {props.reasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+          <div className="space-y-1.5">
+            <Label htmlFor="reasonId">Reason *</Label>
+            <SelectField id="reasonId" name="reasonId" defaultValue={v.reasonId ?? ""} options={props.reasons.map((r) => ({ value: r.id, label: r.name }))} />
           </div>
         )}
         {kind === "WAITING" && (
-          <div>
-            <label htmlFor="followUpDate" className={labelCls}>Follow-up date</label>
-            <input id="followUpDate" name="followUpDate" type="date" defaultValue={v.followUpDate} className={inputCls} />
+          <div className="space-y-1.5">
+            <Label htmlFor="followUpDate">Follow-up date</Label>
+            <DatePicker id="followUpDate" name="followUpDate" defaultValue={v.followUpDate} />
           </div>
         )}
         {showComment && (
-          <div className="sm:col-span-2">
-            <label htmlFor="comment" className={labelCls}>Comment {kind !== "WITHDRAWN" && "*"}</label>
-            <textarea id="comment" name="comment" rows={2} required={kind !== "WITHDRAWN"} defaultValue={v.comment} className={inputCls} />
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="comment">Comment {kind !== "WITHDRAWN" && "*"}</Label>
+            <Textarea id="comment" name="comment" rows={2} required={kind !== "WITHDRAWN"} defaultValue={v.comment} />
           </div>
         )}
-        <div className="sm:col-span-2">
-          <label htmlFor="paperLocation" className={labelCls}>Where is the paper CV kept? (hard copies)</label>
-          <input id="paperLocation" name="paperLocation" placeholder="File or box number" defaultValue={v.paperLocation} className={inputCls} />
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="paperLocation">Where is the paper CV kept? (hard copies)</Label>
+          <Input id="paperLocation" name="paperLocation" placeholder="File or box number" defaultValue={v.paperLocation} />
         </div>
       </div>
 
-      <fieldset>
-        <legend className={labelCls}>CV and documents</legend>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 text-sm font-medium">CV and documents</legend>
         <FileUploader mode={props.storageMode} />
       </fieldset>
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" name="intent" value="open" disabled={pending} className={btnCls}>{pending ? "Saving..." : "Save"}</button>
-        <button type="submit" name="intent" value="another" disabled={pending} className={btn2Cls}>Save and add another</button>
+        <Button type="submit" name="intent" value="open" disabled={pending}>{pending ? "Saving..." : "Save"}</Button>
+        <Button type="submit" name="intent" value="another" variant="outline" disabled={pending}>Save and add another</Button>
       </div>
     </form>
   );

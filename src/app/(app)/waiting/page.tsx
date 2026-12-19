@@ -3,7 +3,14 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { requireCan } from "@/lib/session";
 import { fmtDate } from "@/lib/format";
-import { btn2Cls, btnCls, cardCls, inputCls, labelCls } from "@/components/ui";
+import { SelectField } from "@/components/fields";
+import { LinkButton } from "@/components/LinkButton";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -49,68 +56,74 @@ export default async function WaitingPage({ searchParams }: { searchParams: Prom
     db.application.count({ where: { stage: { kind: "WAITING" }, reactivations: { none: {} }, followUpDate: { lte: today } } }),
   ]);
 
+  const opt = (list: { id: string; name?: string; title?: string }[]) => [{ value: "", label: "All" }, ...list.map((r) => ({ value: r.id, label: (r.name ?? r.title) as string }))];
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-slate-900">Waiting list</h1>
+        <h1 className="text-xl font-semibold">Waiting list</h1>
         <div className="flex gap-2">
-          <Link className={f.due ? btn2Cls : btnCls} href="/waiting">All waiting</Link>
-          <Link className={f.due ? btnCls : btn2Cls} href="/waiting?due=1">Due for follow-up ({dueCount})</Link>
+          <LinkButton variant={f.due ? "outline" : "default"} href="/waiting">All waiting</LinkButton>
+          <LinkButton variant={f.due ? "default" : "outline"} href="/waiting?due=1">Due for follow-up ({dueCount})</LinkButton>
         </div>
       </div>
 
-      <form method="get" className={`${cardCls} grid gap-3 sm:grid-cols-3 lg:grid-cols-6`} aria-label="Filters">
-        {f.due && <input type="hidden" name="due" value="1" />}
-        <div>
-          <label htmlFor="job" className={labelCls}>Position</label>
-          <select id="job" name="job" defaultValue={f.job} className={inputCls}><option value="">All</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select>
-        </div>
-        <div>
-          <label htmlFor="tag" className={labelCls}>Skill tag</label>
-          <select id="tag" name="tag" defaultValue={f.tag} className={inputCls}><option value="">All</option>{tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-        </div>
-        <div>
-          <label htmlFor="minYears" className={labelCls}>Min. years experience</label>
-          <input id="minYears" name="minYears" type="number" min={0} step="any" defaultValue={f.minYears} className={inputCls} />
-        </div>
-        <div>
-          <label htmlFor="maxSalary" className={labelCls}>Max. expected salary</label>
-          <input id="maxSalary" name="maxSalary" type="number" min={0} step="any" defaultValue={f.maxSalary} className={inputCls} />
-        </div>
-        <div>
-          <label htmlFor="source" className={labelCls}>Source</label>
-          <select id="source" name="source" defaultValue={f.source} className={inputCls}><option value="">All</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-        </div>
-        <div className="flex items-end gap-2"><button className={btnCls}>Apply</button><Link className={btn2Cls} href="/waiting">Clear</Link></div>
-      </form>
+      <Card>
+        <CardContent>
+          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Filters">
+            {f.due && <input type="hidden" name="due" value="1" />}
+            <div className="space-y-1.5">
+              <Label htmlFor="job">Position</Label>
+              <SelectField id="job" name="job" options={opt(jobs)} defaultValue={f.job} placeholder="All" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="tag">Skill tag</Label>
+              <SelectField id="tag" name="tag" options={opt(tags)} defaultValue={f.tag} placeholder="All" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="minYears">Min. years experience</Label>
+              <Input id="minYears" name="minYears" type="number" min={0} step="any" defaultValue={f.minYears} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="maxSalary">Max. expected salary</Label>
+              <Input id="maxSalary" name="maxSalary" type="number" min={0} step="any" defaultValue={f.maxSalary} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="source">Source</Label>
+              <SelectField id="source" name="source" options={opt(sources)} defaultValue={f.source} placeholder="All" />
+            </div>
+            <div className="flex items-end gap-2"><Button type="submit">Apply</Button><LinkButton variant="outline" href="/waiting">Clear</LinkButton></div>
+          </form>
+        </CardContent>
+      </Card>
 
-      <section className={`${cardCls} overflow-x-auto p-0`} aria-label="Waiting candidates">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>{["Name", "Waiting since", "Position", "Skills", "Last remark", "Last contacted", "Follow-up"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr>
-          </thead>
-          <tbody>
+      <Card className="py-0" aria-label="Waiting candidates">
+        <Table>
+          <TableHeader>
+            <TableRow>{["Name", "Waiting since", "Position", "Skills", "Last remark", "Last contacted", "Follow-up"].map((h) => <TableHead key={h} scope="col">{h}</TableHead>)}</TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((a) => {
               const overdue = a.followUpDate && a.followUpDate <= today;
               return (
-                <tr key={a.id} className="border-t border-slate-100 align-top hover:bg-slate-50">
-                  <td className="px-3 py-2">
-                    <Link className="font-medium text-indigo-700 hover:underline" href={`/candidates/${a.candidateId}?from=${encodeURIComponent("/waiting" + (f.due ? "?due=1" : ""))}`}>{a.candidate.name}</Link>
-                    {a.candidate.doNotRehire && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">Do not rehire</span>}
-                  </td>
-                  <td className="px-3 py-2">{fmtDate(a.waitingSince)}</td>
-                  <td className="px-3 py-2">{a.job.title}</td>
-                  <td className="px-3 py-2">{a.candidate.tags.map((t) => t.tag.name).join(", ") || "-"}</td>
-                  <td className="max-w-xs px-3 py-2 text-slate-600"><span className="line-clamp-2">{a.candidate.remarks[0]?.body ?? "-"}</span></td>
-                  <td className="px-3 py-2">{fmtDate(a.lastContactedAt)}</td>
-                  <td className={`px-3 py-2 ${overdue ? "font-medium text-red-700" : ""}`}>{fmtDate(a.followUpDate)}{overdue ? " (due)" : ""}</td>
-                </tr>
+                <TableRow key={a.id} className="align-top">
+                  <TableCell>
+                    <Link className="font-medium text-primary hover:underline" href={`/candidates/${a.candidateId}?from=${encodeURIComponent("/waiting" + (f.due ? "?due=1" : ""))}`}>{a.candidate.name}</Link>
+                    {a.candidate.doNotRehire && <Badge variant="destructive" className="ml-2">Do not rehire</Badge>}
+                  </TableCell>
+                  <TableCell>{fmtDate(a.waitingSince)}</TableCell>
+                  <TableCell>{a.job.title}</TableCell>
+                  <TableCell className="whitespace-normal">{a.candidate.tags.map((t) => t.tag.name).join(", ") || "-"}</TableCell>
+                  <TableCell className="max-w-xs whitespace-normal text-muted-foreground"><span className="line-clamp-2">{a.candidate.remarks[0]?.body ?? "-"}</span></TableCell>
+                  <TableCell>{fmtDate(a.lastContactedAt)}</TableCell>
+                  <TableCell className={overdue ? "font-medium text-destructive" : ""}>{fmtDate(a.followUpDate)}{overdue ? " (due)" : ""}</TableCell>
+                </TableRow>
               );
             })}
-            {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Nobody is on the waiting list with these filters.</td></tr>}
-          </tbody>
-        </table>
-      </section>
+            {rows.length === 0 && <TableRow><TableCell colSpan={7} className="py-6 text-center text-muted-foreground">Nobody is on the waiting list with these filters.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   );
 }
