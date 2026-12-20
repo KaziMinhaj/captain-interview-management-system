@@ -3,11 +3,10 @@ import { requireCan } from "@/lib/session";
 import { SelectField } from "@/components/fields";
 import { LinkButton } from "@/components/LinkButton";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { createJob, setJobStatus } from "./actions";
+import { setJobStatus } from "./actions";
+import { AddJobDialog } from "./AddJobDialog";
 
 const STATUSES = ["DRAFT", "OPEN", "ON_HOLD", "CLOSED"] as const;
 const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ");
@@ -33,31 +32,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Positions</h1>
-      <Card aria-labelledby="new-job">
-        <CardHeader><CardTitle id="new-job">Add a position</CardTitle></CardHeader>
-        <CardContent>
-          <form action={createJob} className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5"><Label htmlFor="j-title">Title</Label><Input id="j-title" name="title" required /></div>
-            <div className="space-y-1.5"><Label htmlFor="j-dept">Department</Label><Input id="j-dept" name="department" /></div>
-            <div className="space-y-1.5"><Label htmlFor="j-loc">Location</Label><Input id="j-loc" name="location" /></div>
-            <div className="space-y-1.5">
-              <Label htmlFor="j-type">Employment type</Label>
-              <SelectField id="j-type" name="employmentType" defaultValue="FULL_TIME" options={typeOptions} />
-            </div>
-            <div className="space-y-1.5"><Label htmlFor="j-open">Openings</Label><Input id="j-open" name="openings" type="number" min={1} defaultValue={1} /></div>
-            <div className="space-y-1.5">
-              <Label htmlFor="j-status">Status</Label>
-              <SelectField id="j-status" name="status" defaultValue="OPEN" options={statusOptions} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="j-hm">Hiring manager</Label>
-              <SelectField id="j-hm" name="hiringManagerId" placeholder="None" options={[{ value: "", label: "None" }, ...managers.map((m) => ({ value: m.id, label: m.name }))]} />
-            </div>
-            <div className="flex items-end"><Button type="submit">Add position</Button></div>
-          </form>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Positions</h1>
+        <AddJobDialog managers={managers.map((m) => ({ value: m.id, label: m.name }))} statusOptions={statusOptions} typeOptions={typeOptions} />
+      </div>
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
         <LinkButton variant="outline" size="sm" href="/jobs">All</LinkButton>
         {STATUSES.map((s) => <LinkButton key={s} variant="outline" size="sm" href={`/jobs?status=${s}`}>{label(s)}</LinkButton>)}

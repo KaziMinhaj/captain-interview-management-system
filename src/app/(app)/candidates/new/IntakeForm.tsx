@@ -10,20 +10,48 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { createCandidate } from "./actions";
+import { createCandidate, type IntakeState } from "./actions";
 
 type Opt = { id: string; name: string };
 type Stage = { name: string; kind: string };
 
-export function IntakeForm(props: {
+type Props = {
   sources: Opt[];
   jobs: { id: string; title: string }[];
   stages: Stage[];
   reasons: Opt[];
   today: string;
   storageMode: "blob" | "local";
-}) {
-  const [state, action, pending] = useActionState(createCandidate, undefined);
+};
+
+export function IntakeForm(props: Props) {
+  const [saved, setSaved] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  return (
+    <div className="space-y-4">
+      {saved && (
+        <Alert role="status" className="border-emerald-200 bg-emerald-50 text-emerald-900">
+          <AlertDescription className="text-inherit">Saved {saved}. Add the next one below.</AlertDescription>
+        </Alert>
+      )}
+      <IntakeFormInner
+        key={n}
+        {...props}
+        onSaved={(name) => {
+          setSaved(name);
+          setN((x) => x + 1);
+        }}
+      />
+    </div>
+  );
+}
+
+function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
+  const [state, action, pending] = useActionState(async (prev: IntakeState, fd: FormData) => {
+    const r = await createCandidate(prev, fd);
+    if (r?.saved) props.onSaved(r.saved);
+    return r;
+  }, undefined);
   const v = state?.values ?? {};
   // The fields below keep their own value and are re-mounted (key) when the server returns values,
   // so a post-submit form reset and the values restored from the server state agree.

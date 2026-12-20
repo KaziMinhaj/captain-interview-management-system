@@ -12,7 +12,7 @@ import { createApplication, defaultTemplate, findDuplicates, UserError, type Dup
 import { parseUploadedItems, verifyUploads } from "@/lib/documents";
 
 export type IntakeState =
-  | { error?: string; duplicates?: DuplicateMatch[]; values?: Record<string, string> }
+  | { error?: string; duplicates?: DuplicateMatch[]; values?: Record<string, string>; saved?: string }
   | undefined;
 
 const schema = z.object({
@@ -144,6 +144,6 @@ export async function createCandidate(_prev: IntakeState, form: FormData): Promi
     meta: { documents: docs.length },
   });
   revalidatePath("/");
-  if (d.intent === "another") redirect(`/candidates/new?saved=${encodeURIComponent(d.name)}`);
+  if (d.intent === "another") return { saved: d.name };
   redirect(`/candidates/${candidateId}`);
 }

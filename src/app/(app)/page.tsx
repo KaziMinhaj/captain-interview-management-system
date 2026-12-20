@@ -4,6 +4,7 @@ import { can } from "@/lib/authz";
 import { requireUser } from "@/lib/session";
 import { PAGE_SIZE, parseListParams, queryCandidates, statusCounts, type ListParams, type SortKey } from "@/lib/candidate-list";
 import { DatePicker, SelectField } from "@/components/fields";
+import { AddCandidate } from "./candidates/new/AddCandidate";
 import { LinkButton } from "@/components/LinkButton";
 import { PageNav } from "@/components/PageNav";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -61,7 +62,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         <h1 className="text-xl font-semibold">Candidates</h1>
         <div className="flex gap-2">
           <Button variant="outline" nativeButton={false} render={<a href={`/api/candidates/export?${qs(p, { page: 1 })}`} />}>Export CSV</Button>
-          {can(user, "candidate.write") && <LinkButton href="/candidates/new">Add candidate</LinkButton>}
+          {can(user, "candidate.write") && <AddCandidate />}
         </div>
       </div>
 
