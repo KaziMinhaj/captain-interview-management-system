@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <SidebarProvider>
       <AppSidebar
         name={user.name}
-        role={user.role.toLowerCase().replace("_", " ")}
+        email={user.email}
         canWrite={can(user, "candidate.write")}
         canJobs={can(user, "job.write")}
         admin={can(user, "users.manage")}
