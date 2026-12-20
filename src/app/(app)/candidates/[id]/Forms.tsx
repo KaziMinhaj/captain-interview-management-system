@@ -3,61 +3,13 @@
 import { useState, useTransition } from "react";
 import { ActionForm, type ActionState } from "@/components/ActionForm";
 import { FormError, FormNotice } from "@/components/AuthCard";
-import { DatePicker, SelectField } from "@/components/fields";
+import { SelectField } from "@/components/fields";
 import { FileUploader } from "@/components/FileUploader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { addDocuments, addRemark, addTag, changeStatus, reactivate } from "./actions";
-
-type Opt = { id: string; name: string };
-
-export function StatusForm(props: {
-  candidateId: string;
-  applicationId: string;
-  currentStageId: string;
-  stages: { id: string; name: string; kind: string }[];
-  reasons: Opt[];
-}) {
-  const [stageId, setStageId] = useState("");
-  const kind = props.stages.find((s) => s.id === stageId)?.kind;
-  const reject = kind === "REJECTED" || kind === "WITHDRAWN";
-  const comment = reject || kind === "WAITING";
-  const id = `st-${props.applicationId}`;
-  return (
-    <ActionForm action={changeStatus} className="mt-3 grid gap-3 sm:grid-cols-4 sm:items-end">
-      <input type="hidden" name="candidateId" value={props.candidateId} />
-      <input type="hidden" name="applicationId" value={props.applicationId} />
-      <div className="space-y-1.5">
-        <Label htmlFor={id}>Change status</Label>
-        <SelectField
-          id={id}
-          name="toStageId"
-          options={props.stages.filter((s) => s.id !== props.currentStageId).map((s) => ({ value: s.id, label: s.name }))}
-          onValueChange={setStageId}
-        />
-      </div>
-      {reject && (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${id}-r`}>Reason *</Label>
-          <SelectField id={`${id}-r`} name="reasonId" options={props.reasons.map((r) => ({ value: r.id, label: r.name }))} />
-        </div>
-      )}
-      {kind === "WAITING" && (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${id}-f`}>Follow-up date</Label>
-          <DatePicker id={`${id}-f`} name="followUpDate" />
-        </div>
-      )}
-      <div className={comment ? "space-y-1.5 sm:col-span-4" : "space-y-1.5"}>
-        <Label htmlFor={`${id}-c`}>Comment{kind === "REJECTED" || kind === "WAITING" ? " *" : ""}</Label>
-        <Textarea id={`${id}-c`} name="comment" rows={comment ? 2 : 1} required={kind === "REJECTED" || kind === "WAITING"} />
-      </div>
-      <div><Button type="submit" disabled={!stageId}>Move</Button></div>
-    </ActionForm>
-  );
-}
+import { addDocuments, addRemark, reactivate } from "./actions";
 
 export function ReactivateForm(props: { candidateId: string; applicationId: string; jobs: { id: string; title: string }[]; defaultJobId: string }) {
   return (
@@ -137,15 +89,5 @@ export function DocumentForm(props: { candidateId: string; storageMode: "blob" |
       <FileUploader mode={props.storageMode} onComplete={save} />
       {pending && <p role="status" className="text-sm text-muted-foreground">Adding to profile...</p>}
     </div>
-  );
-}
-
-export function TagForm({ candidateId }: { candidateId: string }) {
-  return (
-    <ActionForm action={addTag} className="flex gap-2">
-      <input type="hidden" name="candidateId" value={candidateId} />
-      <Input name="name" aria-label="New tag" placeholder="Add skill or tag" maxLength={40} list="all-tags" />
-      <Button type="submit" variant="outline">Add</Button>
-    </ActionForm>
   );
 }
