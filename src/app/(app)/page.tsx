@@ -9,7 +9,7 @@ import { PageNav } from "@/components/PageNav";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -75,12 +75,16 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         </Alert>
       )}
 
-      <nav aria-label="Status" className="flex flex-wrap gap-2">
-        <LinkButton variant={p.status ? "outline" : "default"} size="sm" href={`/?${qs(p, { status: "", page: 1 })}`}>All ({totalAll})</LinkButton>
-        {counts.map((c) => (
-          <LinkButton key={c.status} variant={p.status === c.status ? "default" : "outline"} size="sm" href={`/?${qs(p, { status: c.status, page: 1 })}`}>
-            {c.status} ({c.n})
-          </LinkButton>
+      <nav aria-label="Status" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[{ status: "", label: "All candidates", n: totalAll }, ...counts.map((c) => ({ status: c.status, label: c.status, n: c.n }))].map((c) => (
+          <Link key={c.status || "all"} href={`/?${qs(p, { status: c.status, page: 1 })}`} aria-current={p.status === c.status ? "true" : undefined}>
+            <Card className={`h-full bg-gradient-to-t from-primary/5 to-card shadow-xs transition-colors hover:border-primary/50 ${p.status === c.status ? "border-primary" : ""}`}>
+              <CardHeader>
+                <CardDescription>{c.label}</CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">{c.n}</CardTitle>
+              </CardHeader>
+            </Card>
+          </Link>
         ))}
       </nav>
 
