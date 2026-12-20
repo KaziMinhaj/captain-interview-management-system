@@ -38,7 +38,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     db.job.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
     db.source.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.tag.findMany({ orderBy: { name: "asc" } }),
-    can(user, "candidate.write")
+    can(user, "waiting.view")
       ? db.application.count({ where: { stage: { kind: "WAITING" }, reactivations: { none: {} }, followUpDate: { lte: today } } })
       : Promise.resolve(0),
   ]);
@@ -61,8 +61,8 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Candidates</h1>
         <div className="flex gap-2">
-          <Button variant="outline" nativeButton={false} render={<a href={`/api/candidates/export?${qs(p, { page: 1 })}`} />}>Export CSV</Button>
-          {can(user, "candidate.write") && <AddCandidate />}
+          {can(user, "candidate.export") && <Button variant="outline" nativeButton={false} render={<a href={`/api/candidates/export?${qs(p, { page: 1 })}`} />}>Export CSV</Button>}
+          {can(user, "candidate.create") && <AddCandidate />}
         </div>
       </div>
 

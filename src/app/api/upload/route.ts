@@ -8,7 +8,7 @@ import { saveLocal, storageMode } from "@/lib/storage";
 
 async function authorized() {
   const session = await getSession();
-  return session && can(session.user, "candidate.write") ? session.user : null;
+  return session && (can(session.user, "candidate.create") || can(session.user, "candidate.edit")) ? session.user : null;
 }
 
 export async function POST(request: Request) {

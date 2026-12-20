@@ -12,13 +12,6 @@ datasource db {
 
 // ---------- Enums ----------
 
-enum Role {
-  ADMIN
-  RECRUITER
-  HIRING_MANAGER
-  INTERVIEWER
-}
-
 enum UserStatus {
   INVITED
   ACTIVE
@@ -69,7 +62,8 @@ model User {
   name               String
   email              String     @unique
   passwordHash       String?
-  role               Role
+  roleId             String
+  role               Role       @relation(fields: [roleId], references: [id])
   status             UserStatus @default(INVITED)
   timeZone           String     @default("UTC")
   inviteTokenHash    String?
@@ -371,4 +365,26 @@ model AuditLog {
   @@index([createdAt])
   @@index([targetType, targetId])
   @@index([actorId])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String           @unique
+  description String?
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  users       User[]
+}
+
+model RolePermission {
+  id         String @id @default(cuid())
+  roleId     String
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission String
+  scope      String @default("ALL")
+
+  @@unique([roleId, permission])
 }

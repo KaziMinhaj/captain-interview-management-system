@@ -9,10 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROLES } from "@/lib/roles";
 import { inviteUser, reissueInvite } from "./actions";
-
-const roleOptions = ROLES.map(([value, label]) => ({ value, label }));
 
 function LinkBox({ link }: { link: string }) {
   return (
@@ -25,7 +22,7 @@ function LinkBox({ link }: { link: string }) {
   );
 }
 
-export function InviteDialog() {
+export function InviteDialog({ roleOptions }: { roleOptions: { value: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -37,13 +34,13 @@ export function InviteDialog() {
           <DialogTitle>Invite a user</DialogTitle>
           <DialogDescription>They get a link to set their password and sign in.</DialogDescription>
         </DialogHeader>
-        {open && <InviteForm onClose={() => setOpen(false)} />}
+        {open && <InviteForm roleOptions={roleOptions} onClose={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function InviteForm({ onClose }: { onClose: () => void }) {
+function InviteForm({ onClose, roleOptions }: { onClose: () => void; roleOptions: { value: string; label: string }[] }) {
   const [state, action, pending] = useActionState(inviteUser, undefined);
   return (
     <form action={action} className="space-y-3">
@@ -65,7 +62,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="inv-role">Role</Label>
-            <SelectField id="inv-role" name="role" options={roleOptions} defaultValue="RECRUITER" />
+            <SelectField id="inv-role" name="roleId" options={roleOptions} defaultValue={roleOptions.find((o) => o.label === "Recruiter")?.value ?? roleOptions[0]?.value} />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>

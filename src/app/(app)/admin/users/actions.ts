@@ -11,7 +11,6 @@ import { hashToken, newToken } from "@/lib/tokens";
 export type InviteState = { error?: string; link?: string } | undefined;
 
 const INVITE_DAYS = 7;
-const roleEnum = z.enum(["ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER"]);
 
 async function inviteLink(token: string) {
   const h = await headers();
@@ -26,7 +25,7 @@ export async function inviteUser(_prev: InviteState, form: FormData): Promise<In
     .object({
       name: z.string().trim().min(1, "Enter a name."),
       email: z.string().trim().toLowerCase().email("Enter a valid email."),
-      role: roleEnum,
+      roleId: z.string().min(1, "Choose a role."),
     })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -34,6 +33,8 @@ export async function inviteUser(_prev: InviteState, form: FormData): Promise<In
   if (await db.user.findUnique({ where: { email: parsed.data.email } })) {
     return { error: "A user with that email already exists." };
   }
+  const role = await db.role.findUnique({ where: { id: parsed.data.roleId } });
+  if (!role) return { error: "That role no longer exists." };
   const token = newToken();
   const user = await db.user.create({
     data: {
@@ -43,7 +44,7 @@ export async function inviteUser(_prev: InviteState, form: FormData): Promise<In
       inviteExpiresAt: new Date(Date.now() + INVITE_DAYS * 864e5),
     },
   });
-  await audit({ actorId: admin.id, action: "user.invited", targetType: "User", targetId: user.id, meta: { role: user.role } });
+  await audit({ actorId: admin.id, action: "user.invited", targetType: "User", targetId: user.id, meta: { role: role.name } });
   revalidatePath("/admin/users");
   return { link: await inviteLink(token) };
 }
@@ -65,12 +66,13 @@ export async function reissueInvite(_prev: InviteState, form: FormData): Promise
 export async function changeRole(form: FormData) {
   const admin = await requireCan("users.manage");
   const id = String(form.get("userId"));
-  const role = roleEnum.parse(form.get("role"));
+  const roleId = z.string().min(1).parse(form.get("role"));
   if (id === admin.id) throw new Error("You cannot change your own role.");
-  const before = await db.user.findUniqueOrThrow({ where: { id } });
-  if (before.role === role) return;
-  await db.user.update({ where: { id }, data: { role } });
-  await audit({ actorId: admin.id, action: "user.role_changed", targetType: "User", targetId: id, meta: { from: before.role, to: role } });
+  const before = await db.user.findUniqueOrThrow({ where: { id }, include: { role: true } });
+  if (before.roleId === roleId) return;
+  const role = await db.role.findUniqueOrThrow({ where: { id: roleId } });
+  await db.user.update({ where: { id }, data: { roleId } });
+  await audit({ actorId: admin.id, action: "user.role_changed", targetType: "User", targetId: id, meta: { from: before.role.name, to: role.name } });
   revalidatePath("/admin/users");
 }
 

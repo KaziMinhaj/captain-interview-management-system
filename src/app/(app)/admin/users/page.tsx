@@ -6,21 +6,22 @@ import { SelectField } from "@/components/fields";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { changeRole, setUserActive } from "./actions";
-import { ROLES } from "@/lib/roles";
 import { InviteDialog, ReissueForm } from "./InviteForms";
-
-const roleOptions = ROLES.map(([value, label]) => ({ value, label }));
 
 export default async function UsersPage() {
   await requireCan("users.manage");
   const me = await requireUser();
-  const users = await db.user.findMany({ orderBy: [{ status: "asc" }, { name: "asc" }] });
+  const [users, roles] = await Promise.all([
+    db.user.findMany({ orderBy: [{ status: "asc" }, { name: "asc" }] }),
+    db.role.findMany({ orderBy: [{ isSystem: "desc" }, { name: "asc" }] }),
+  ]);
+  const roleOptions = roles.map((r) => ({ value: r.id, label: r.name }));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Users</h1>
-        <InviteDialog />
+        <InviteDialog roleOptions={roleOptions} />
       </div>
       <Card aria-label="All users">
         <CardContent>
@@ -41,7 +42,7 @@ export default async function UsersPage() {
                     <TableCell>
                       <form action={changeRole} className="flex items-center gap-2">
                         <input type="hidden" name="userId" value={u.id} />
-                        <SelectField name="role" options={roleOptions} defaultValue={u.role} disabled={self} aria-label={`Role for ${u.name}`} className="w-40" />
+                        <SelectField name="role" options={roleOptions} defaultValue={u.roleId} disabled={self} aria-label={`Role for ${u.name}`} className="w-40" />
                         {!self && <Button type="submit" variant="outline" size="sm">Save</Button>}
                       </form>
                     </TableCell>

@@ -14,6 +14,7 @@ const LABELS: Record<string, string> = {
   admin: "Administration",
   users: "Users",
   lists: "Lists",
+  roles: "Roles",
   audit: "Audit log",
   account: "Account",
   password: "Change password",

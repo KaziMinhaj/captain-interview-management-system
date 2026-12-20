@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { hashToken, newToken } from "@/lib/tokens";
 import { can, type Action, type Resource } from "@/lib/authz";
+import { isAction, type PermissionMap } from "@/lib/permissions";
 
 export const SESSION_COOKIE = "ims_session";
 /** Sessions expire after 8 hours of inactivity (NFR-SEC-2). */
@@ -42,7 +43,7 @@ export const getSession = cache(async () => {
   if (!token) return null;
   const session = await db.session.findUnique({
     where: { sessionToken: hashToken(token) },
-    include: { user: true },
+    include: { user: { include: { role: { include: { permissions: true } } } } },
   });
   if (!session || session.expires < new Date() || session.user.status !== "ACTIVE") return null;
   if (session.expires.getTime() - Date.now() < IDLE_MS - REFRESH_AFTER_MS) {
@@ -51,7 +52,10 @@ export const getSession = cache(async () => {
       data: { expires: new Date(Date.now() + IDLE_MS) },
     });
   }
-  return session;
+  const { role, ...user } = session.user;
+  const permissions: PermissionMap = {};
+  for (const p of role.permissions) if (isAction(p.permission)) permissions[p.permission] = p.scope === "OWN" ? "OWN" : "ALL";
+  return { ...session, user: { ...user, roleKey: role.key, roleName: role.name, permissions } };
 });
 
 /** Signed-in user. Redirects to login, or to change-password when it is forced. */

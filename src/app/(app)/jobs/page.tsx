@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { can } from "@/lib/authz";
 import { requireCan } from "@/lib/session";
 import { SelectField } from "@/components/fields";
 import { LinkButton } from "@/components/LinkButton";
@@ -19,7 +20,7 @@ const typeOptions = [
 ];
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  await requireCan("job.write");
+  const user = await requireCan("job.view");
   const status = (await searchParams).status;
   const [jobs, managers] = await Promise.all([
     db.job.findMany({
@@ -27,14 +28,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       orderBy: [{ status: "asc" }, { title: "asc" }],
       include: { hiringManager: true, _count: { select: { applications: true } } },
     }),
-    db.user.findMany({ where: { role: { in: ["HIRING_MANAGER", "ADMIN", "RECRUITER"] }, status: "ACTIVE" }, orderBy: { name: "asc" } }),
+    db.user.findMany({ where: { status: "ACTIVE", role: { permissions: { some: { permission: "job.edit" } } } }, orderBy: { name: "asc" } }),
   ]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Positions</h1>
-        <AddJobDialog managers={managers.map((m) => ({ value: m.id, label: m.name }))} statusOptions={statusOptions} typeOptions={typeOptions} />
+        {can(user, "job.create") && <AddJobDialog managers={managers.map((m) => ({ value: m.id, label: m.name }))} statusOptions={statusOptions} typeOptions={typeOptions} />}
       </div>
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
         <LinkButton variant="outline" size="sm" href="/jobs">All</LinkButton>
@@ -52,11 +53,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   <TableCell>{j.hiringManager?.name ?? "-"}</TableCell>
                   <TableCell>{j._count.applications}</TableCell>
                   <TableCell>
+                    {can(user, "job.edit", { ownsJob: j.hiringManagerId === user.id }) ? (
                     <form action={setJobStatus} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={j.id} />
                       <SelectField name="status" defaultValue={j.status} options={statusOptions} aria-label={`Status of ${j.title}`} className="w-36" />
                       <Button type="submit" variant="outline" size="sm">Save</Button>
                     </form>
+                    ) : (
+                      <span>{label(j.status)}</span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { can } from "@/lib/authz";
+import { can, hasAny } from "@/lib/authz";
 import { requireUser } from "@/lib/session";
 import { logout } from "@/app/login/actions";
 import { AppBreadcrumb } from "@/components/AppBreadcrumb";
@@ -14,9 +14,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <AppSidebar
         name={user.name}
         email={user.email}
-        canWrite={can(user, "candidate.write")}
-        canJobs={can(user, "job.write")}
-        admin={can(user, "users.manage")}
+        show={{
+          candidates: hasAny(user, "candidate.view"),
+          add: can(user, "candidate.create"),
+          waiting: can(user, "waiting.view"),
+          jobs: can(user, "job.view"),
+          users: can(user, "users.manage"),
+          roles: can(user, "roles.manage"),
+          lists: can(user, "lists.manage"),
+          audit: can(user, "audit.view"),
+        }}
         signOut={logout}
       />
       <SidebarInset>

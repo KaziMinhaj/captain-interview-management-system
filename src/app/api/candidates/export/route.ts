@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
+import { can } from "@/lib/authz";
 import { getSession } from "@/lib/session";
 import { parseListParams, queryCandidates } from "@/lib/candidate-list";
 
@@ -14,6 +15,7 @@ const cell = (v: unknown) => {
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session || session.user.mustChangePassword) return new NextResponse("Unauthorized", { status: 401 });
+  if (!can(session.user, "candidate.export")) return new NextResponse("Forbidden", { status: 403 });
   const params = parseListParams(Object.fromEntries(new URL(request.url).searchParams));
   const { rows } = await queryCandidates(session.user, params, { all: true });
 

@@ -27,18 +27,19 @@ const USERS = [
 
 async function main() {
   const passwordHash = await argon2.hash(E2E_PASSWORD);
-  for (const u of USERS) {
+  const roleId = async (key: string) => (await db.role.findUniqueOrThrow({ where: { key } })).id;
+  for (const { role, ...u } of USERS) {
     await db.user.upsert({
       where: { email: u.email },
       update: { passwordHash, status: "ACTIVE", failedLogins: 0, lockedUntil: null, mustChangePassword: false },
-      create: { ...u, passwordHash, status: "ACTIVE" },
+      create: { ...u, roleId: await roleId(role), passwordHash, status: "ACTIVE" },
     });
   }
   // A user who must change the password at first sign-in.
   await db.user.upsert({
     where: { email: "e2e-forced@example.test" },
     update: { passwordHash, status: "ACTIVE", mustChangePassword: true, failedLogins: 0, lockedUntil: null },
-    create: { email: "e2e-forced@example.test", name: "E2E Forced", role: "RECRUITER", passwordHash, status: "ACTIVE", mustChangePassword: true },
+    create: { email: "e2e-forced@example.test", name: "E2E Forced", roleId: await roleId("RECRUITER"), passwordHash, status: "ACTIVE", mustChangePassword: true },
   });
   const template = await db.pipelineTemplate.findFirstOrThrow({ where: { isDefault: true } });
   const manager = await db.user.findUniqueOrThrow({ where: { email: "e2e-manager@example.test" } });

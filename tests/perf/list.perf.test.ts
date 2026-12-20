@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
+import { DEFAULT_ROLES } from "../../src/lib/permissions";
 
 /**
  * NFR-PER-1: list and search return in under 1 second at the 95th percentile with 10,000 candidates.
@@ -17,7 +18,7 @@ const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length 
 describe.skipIf(!url)("list and search performance (10,000 candidates)", () => {
   let client: pg.Client;
   let list: typeof import("@/lib/candidate-list");
-  const admin = { id: "perf_admin", role: "ADMIN" as const };
+  const admin = { id: "perf_admin", permissions: DEFAULT_ROLES[0].permissions };
 
   beforeAll(async () => {
     if (!local) throw new Error("PERF_DATABASE_URL must point at localhost. Refusing to run.");
@@ -27,7 +28,7 @@ describe.skipIf(!url)("list and search performance (10,000 candidates)", () => {
     const stage = (await client.query(`select id from "Stage" where name='Applied' limit 1`)).rows[0];
     const tmpl = (await client.query(`select id from "PipelineTemplate" where "isDefault" limit 1`)).rows[0];
     if (!stage || !tmpl) throw new Error("Run migrations and the seed on the local database first.");
-    await client.query(`insert into "User"(id,name,email,role,status,"updatedAt") values('perf_admin','Perf','perf@example.test','ADMIN','ACTIVE',now()) on conflict do nothing`);
+    await client.query(`insert into "User"(id,name,email,"roleId",status,"updatedAt") values('perf_admin','Perf','perf@example.test','role_admin','ACTIVE',now()) on conflict do nothing`);
     await client.query(`insert into "Job"(id,title,status,"pipelineTemplateId","updatedAt") values('perf_job','Perf engineer','OPEN',$1,now()) on conflict do nothing`, [tmpl.id]);
     await client.query(
       `insert into "Candidate"(id,name,email,"emailNormalized",phone,"phoneNormalized","updatedAt")

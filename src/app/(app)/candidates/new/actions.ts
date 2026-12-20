@@ -34,7 +34,7 @@ const schema = z.object({
 });
 
 export async function createCandidate(_prev: IntakeState, form: FormData): Promise<IntakeState> {
-  const user = await requireCan("candidate.write");
+  const user = await requireCan("candidate.create");
   const raw = Object.fromEntries(form) as Record<string, string>;
   const { files: _files, ...values } = raw;
   void _files;
@@ -73,7 +73,7 @@ export async function createCandidate(_prev: IntakeState, form: FormData): Promi
     candidateId = await db.$transaction(async (tx) => {
       let jobId = d.jobId;
       if (!jobId) {
-        assertCan(user, "job.write");
+        assertCan(user, "job.create");
         const template = await defaultTemplate();
         const job = await tx.job.create({ data: { title: d.newJobTitle!, status: "OPEN", pipelineTemplateId: template.id } });
         jobId = job.id;

@@ -22,10 +22,11 @@ export type CandidateRow = {
   lastUpdated: Date;
 };
 
-/** Which applications this user may see. Hiring managers: own jobs. Interviewers: none until assigned (Phase 2). */
+/** Which applications this user may see. ALL scope: everything. OWN scope: jobs the user manages (interview assignments arrive in Phase 2). */
 function visibility(user: Actor): Prisma.Sql {
-  if (user.role === "ADMIN" || user.role === "RECRUITER") return Prisma.sql`TRUE`;
-  if (user.role === "HIRING_MANAGER") return Prisma.sql`j."hiringManagerId" = ${user.id}`;
+  const scope = user.permissions["candidate.view"];
+  if (scope === "ALL") return Prisma.sql`TRUE`;
+  if (scope === "OWN") return Prisma.sql`j."hiringManagerId" = ${user.id}`;
   return Prisma.sql`FALSE`;
 }
 

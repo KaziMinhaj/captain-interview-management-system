@@ -2,6 +2,7 @@ import "dotenv/config";
 import argon2 from "argon2";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, StageKind } from "../src/generated/prisma/client";
+import { DEFAULT_ROLES } from "../src/lib/permissions";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -53,6 +54,18 @@ async function main() {
     });
   }
 
+  // Default roles are only created when missing, so edits made on the Roles screen survive re-seeding.
+  for (const r of DEFAULT_ROLES) {
+    if (await db.role.findUnique({ where: { key: r.key } })) continue;
+    await db.role.create({
+      data: {
+        id: r.id, key: r.key, name: r.name, description: r.description, isSystem: true,
+        permissions: { create: Object.entries(r.permissions).map(([permission, scope]) => ({ permission, scope })) },
+      },
+    });
+  }
+  const adminRole = await db.role.findUniqueOrThrow({ where: { key: "ADMIN" } });
+
   const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@example.com").toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (!password) throw new Error("Set SEED_ADMIN_PASSWORD in .env before seeding.");
@@ -62,7 +75,7 @@ async function main() {
     create: {
       name: "Admin",
       email,
-      role: "ADMIN",
+      roleId: adminRole.id,
       status: "ACTIVE",
       mustChangePassword: true,
       passwordHash: await argon2.hash(password),

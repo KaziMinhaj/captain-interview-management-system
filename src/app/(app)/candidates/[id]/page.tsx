@@ -58,7 +58,7 @@ export default async function CandidateProfile({ params, searchParams }: { param
   ]);
 
   const tz = user.timeZone;
-  const canWrite = can(user, "candidate.write");
+  const canWrite = can(user, "candidate.edit");
   const isAdmin = can(user, "remark.hide");
   const remarks = c.remarks.filter((r) => isAdmin || !r.hidden);
   const mode = storageMode();

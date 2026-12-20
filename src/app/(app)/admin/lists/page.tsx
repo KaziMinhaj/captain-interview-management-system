@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { addItem, deleteTag, toggleItem } from "./actions";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { addItem, deleteTag, removeItem, toggleItem } from "./actions";
 
 function AddForm({ kind, label }: { kind: string; label: string }) {
   return (
@@ -17,7 +18,7 @@ function AddForm({ kind, label }: { kind: string; label: string }) {
 }
 
 export default async function ListsPage() {
-  await requireCan("templates.configure");
+  await requireCan("lists.manage");
   const [sources, reasons, tags] = await Promise.all([
     db.source.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.rejectionReason.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
@@ -31,12 +32,20 @@ export default async function ListsPage() {
           {idx > 0 && <Separator />}
           <div className="flex items-center justify-between py-2 text-sm">
             <span className={i.active ? "" : "text-muted-foreground line-through"}>{i.name}</span>
-            <form action={toggleItem}>
-              <input type="hidden" name="kind" value={kind} />
-              <input type="hidden" name="id" value={i.id} />
-              <input type="hidden" name="active" value={String(!i.active)} />
-              <Button type="submit" variant="outline" size="sm">{i.active ? "Disable" : "Enable"}</Button>
-            </form>
+            <div className="flex items-center gap-2">
+              <form action={toggleItem}>
+                <input type="hidden" name="kind" value={kind} />
+                <input type="hidden" name="id" value={i.id} />
+                <input type="hidden" name="active" value={String(!i.active)} />
+                <Button type="submit" variant="outline" size="sm">{i.active ? "Disable" : "Enable"}</Button>
+              </form>
+              <ConfirmDelete
+                title={`Remove "${i.name}"?`}
+                description="This cannot be undone. Items already used by candidates cannot be removed; disable them instead."
+                action={removeItem}
+                fields={{ kind, id: i.id }}
+              />
+            </div>
           </div>
         </li>
       ))}

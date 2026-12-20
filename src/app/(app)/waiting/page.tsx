@@ -16,7 +16,7 @@ type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function WaitingPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requireCan("candidate.write");
+  await requireCan("waiting.view");
   const sp = await searchParams;
   const f = { job: one(sp.job), tag: one(sp.tag), source: one(sp.source), minYears: one(sp.minYears), maxSalary: one(sp.maxSalary), due: one(sp.due) === "1" };
   const today = new Date(new Date().toISOString().slice(0, 10));

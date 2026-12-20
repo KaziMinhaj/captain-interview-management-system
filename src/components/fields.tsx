@@ -138,12 +138,12 @@ export function DatePicker({
   );
 }
 
-export function CheckboxField({ id, name, defaultChecked = false, label }: { id: string; name: string; defaultChecked?: boolean; label: string }) {
+export function CheckboxField({ id, name, defaultChecked = false, label, disabled }: { id: string; name: string; defaultChecked?: boolean; label: string; disabled?: boolean }) {
   const [checked, setChecked] = useState(defaultChecked);
   return (
     <div className="flex items-center gap-2">
       <input type="hidden" name={name} value={checked ? "on" : ""} />
-      <Checkbox id={id} checked={checked} onCheckedChange={(c) => setChecked(c === true)} />
+      <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(c) => setChecked(c === true)} />
       <label htmlFor={id} className="text-sm leading-none">
         {label}
       </label>

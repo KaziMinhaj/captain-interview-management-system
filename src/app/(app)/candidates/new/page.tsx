@@ -6,7 +6,7 @@ import { storageMode } from "@/lib/storage";
 import { IntakeForm } from "./IntakeForm";
 
 export default async function NewCandidatePage() {
-  await requireCan("candidate.write");
+  await requireCan("candidate.create");
   const [sources, jobs, reasons, template] = await Promise.all([
     db.source.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.job.findMany({ where: { status: "OPEN" }, orderBy: { title: "asc" }, select: { id: true, title: true } }),

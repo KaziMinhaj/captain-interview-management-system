@@ -33,7 +33,7 @@ async function viewer(candidateId: string) {
 
 async function writer(candidateId: string) {
   const user = await viewer(candidateId);
-  if (!can(user, "candidate.write")) throw new UserError("Not allowed.");
+  if (!can(user, "candidate.edit")) throw new UserError("Not allowed.");
   return user;
 }
 
