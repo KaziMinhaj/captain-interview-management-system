@@ -20,17 +20,15 @@ const REJECTION_REASONS = [
   "No response from candidate",
 ];
 
-// SRS section 3: default six-stage pipeline plus terminal exits.
+// Default statuses. Admins add, rename, reorder and remove them on the Statuses screen.
 const STAGES: { name: string; kind: StageKind }[] = [
   { name: "Applied", kind: "ACTIVE" },
-  { name: "Screening", kind: "ACTIVE" },
-  { name: "Interviews", kind: "ACTIVE" },
-  { name: "Decision", kind: "ACTIVE" },
-  { name: "Offer", kind: "ACTIVE" },
+  { name: "Called for interview", kind: "ACTIVE" },
+  { name: "Interviewed", kind: "ACTIVE" },
   { name: "Hired", kind: "HIRED" },
   { name: "Rejected", kind: "REJECTED" },
-  { name: "Withdrawn", kind: "WITHDRAWN" },
   { name: "Waiting list", kind: "WAITING" },
+  { name: "Withdrawn", kind: "WITHDRAWN" },
 ];
 
 async function main() {

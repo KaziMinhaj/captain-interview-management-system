@@ -55,7 +55,7 @@ function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
   const v = state?.values ?? {};
   // The fields below keep their own value and are re-mounted (key) when the server returns values,
   // so a post-submit form reset and the values restored from the server state agree.
-  const [stageName, setStageName] = useState("Applied");
+  const [stageName, setStageName] = useState(props.stages[0]?.name ?? "");
   const [hasJob, setHasJob] = useState(false);
   const kind = props.stages.find((s) => s.name === stageName)?.kind ?? "ACTIVE";
   const showReason = kind === "REJECTED" || kind === "WITHDRAWN";
@@ -129,7 +129,7 @@ function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
 
         <div className="space-y-1.5">
           <Label htmlFor="stageName">Status</Label>
-          <SelectField id="stageName" name="stageName" defaultValue={v.stageName ?? "Applied"} options={props.stages.map((s) => ({ value: s.name, label: s.name }))} onValueChange={setStageName} />
+          <SelectField id="stageName" name="stageName" defaultValue={v.stageName ?? props.stages[0]?.name} options={props.stages.map((s) => ({ value: s.name, label: s.name }))} onValueChange={setStageName} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="paperLocation">Where is the paper CV kept? (hard copies)</Label>

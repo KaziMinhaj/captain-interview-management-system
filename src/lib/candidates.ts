@@ -58,7 +58,7 @@ function statusData(kind: string, f: StatusFields) {
   };
 }
 
-/** Creates an application in the stage named `stageName` of the job's pipeline. */
+/** Creates an application with the status named `stageName`, or the first status when omitted. */
 export async function createApplication(
   tx: Prisma.TransactionClient,
   p: StatusFields & {
@@ -66,13 +66,16 @@ export async function createApplication(
     jobId: string;
     sourceId?: string | null;
     applyDate: Date;
-    stageName: string;
+    stageName?: string;
     userId: string;
     reactivatedFromId?: string | null;
   },
 ) {
   const job = await tx.job.findUniqueOrThrow({ where: { id: p.jobId } });
-  const stage = await tx.stage.findFirst({ where: { templateId: job.pipelineTemplateId, name: p.stageName } });
+  const stage = await tx.stage.findFirst({
+    where: { templateId: job.pipelineTemplateId, ...(p.stageName ? { name: p.stageName } : {}) },
+    orderBy: { order: "asc" },
+  });
   if (!stage) throw new UserError("That status does not exist for the chosen position.");
   const check = validateStatusChange({ kind: stage.kind, ...p });
   if (!check.ok) throw new UserError(check.error);

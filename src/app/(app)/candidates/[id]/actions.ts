@@ -142,7 +142,6 @@ export async function reactivate(_p: ActionState, form: FormData): Promise<Actio
         jobId: d.jobId,
         sourceId: old.sourceId,
         applyDate: new Date(new Date().toISOString().slice(0, 10)),
-        stageName: "Applied",
         userId: user.id,
         comment: d.comment || "Reactivated from the waiting list",
         reactivatedFromId: old.id,

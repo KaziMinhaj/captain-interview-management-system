@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Clock, History, ListChecks, ShieldCheck, UserPlus, Users, Briefcase, UsersRound } from "lucide-react";
+import { ClipboardList, Clock, History, ListChecks, ShieldCheck, Tags, UserPlus, Users, Briefcase, UsersRound } from "lucide-react";
 import { NavUser } from "@/components/NavUser";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader,
@@ -60,6 +60,7 @@ export function AppSidebar({ name, email, show, signOut }: Props) {
             <SidebarMenu>
               {show.users && <Item pathname={pathname} href="/admin/users" label="Users" icon={Users} />}
               {show.roles && <Item pathname={pathname} href="/admin/roles" label="Roles" icon={ShieldCheck} />}
+              {show.lists && <Item pathname={pathname} href="/admin/statuses" label="Statuses" icon={Tags} />}
               {show.lists && <Item pathname={pathname} href="/admin/lists" label="Lists" icon={ListChecks} />}
               {show.audit && <Item pathname={pathname} href="/admin/audit" label="Audit log" icon={History} />}
             </SidebarMenu>
