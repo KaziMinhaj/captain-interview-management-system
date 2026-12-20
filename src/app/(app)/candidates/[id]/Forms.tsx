@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { ActionForm } from "@/components/ActionForm";
+import { useState, useTransition } from "react";
+import { ActionForm, type ActionState } from "@/components/ActionForm";
+import { FormError, FormNotice } from "@/components/AuthCard";
 import { DatePicker, SelectField } from "@/components/fields";
 import { FileUploader } from "@/components/FileUploader";
 import { Button } from "@/components/ui/button";
@@ -101,19 +102,41 @@ export function RemarkForm({ candidateId }: { candidateId: string }) {
   );
 }
 
-export function DocumentForm(props: { candidateId: string; applications: { id: string; label: string }[]; storageMode: "blob" | "local" }) {
+export function DocumentForm(props: { candidateId: string; storageMode: "blob" | "local" }) {
+  const [type, setType] = useState("CV");
+  const [msg, setMsg] = useState<ActionState>();
+  const [pending, start] = useTransition();
+  // Files are saved to the profile as soon as they finish uploading; no extra button.
+  const save = (items: { key: string; name: string }[]) =>
+    start(async () => {
+      const fd = new FormData();
+      fd.set("candidateId", props.candidateId);
+      fd.set("files", JSON.stringify(items.map((i) => ({ key: i.key, name: i.name, type }))));
+      setMsg(await addDocuments(undefined, fd));
+    });
   return (
-    <ActionForm action={addDocuments} className="space-y-3">
-      <input type="hidden" name="candidateId" value={props.candidateId} />
-      <FileUploader mode={props.storageMode} />
-      {props.applications.length > 1 && (
-        <div className="max-w-sm space-y-1.5">
-          <Label htmlFor="doc-app">Link to application</Label>
-          <SelectField id="doc-app" name="applicationId" placeholder="Not linked" options={[{ value: "", label: "Not linked" }, ...props.applications.map((a) => ({ value: a.id, label: a.label }))]} />
-        </div>
-      )}
-      <Button type="submit" variant="outline">Add to profile</Button>
-    </ActionForm>
+    <div className="space-y-3">
+      <FormError message={msg?.error} />
+      {msg?.ok && <FormNotice>{msg.ok}</FormNotice>}
+      <div className="max-w-xs space-y-1.5">
+        <Label htmlFor="doc-type">Document type</Label>
+        <SelectField
+          id="doc-type"
+          name="docType"
+          defaultValue="CV"
+          onValueChange={setType}
+          options={[
+            { value: "CV", label: "CV" },
+            { value: "CERTIFICATE", label: "Certificate" },
+            { value: "ID_COPY", label: "ID copy" },
+            { value: "OFFER_LETTER", label: "Offer letter" },
+            { value: "OTHER", label: "Other" },
+          ]}
+        />
+      </div>
+      <FileUploader mode={props.storageMode} onComplete={save} />
+      {pending && <p role="status" className="text-sm text-muted-foreground">Adding to profile...</p>}
+    </div>
   );
 }
 

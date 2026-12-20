@@ -5,23 +5,18 @@ import { can } from "@/lib/authz";
 import { canViewCandidate } from "@/lib/access";
 import { requireUser } from "@/lib/session";
 import { fmtDate, fmtDateTime, fmtSize, safeBack } from "@/lib/format";
-import { isInlinePreviewable } from "@/lib/files";
 import { storageMode } from "@/lib/storage";
-import { ActionForm } from "@/components/ActionForm";
-import { CheckboxField, SelectField } from "@/components/fields";
 import { LinkButton } from "@/components/LinkButton";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { removeTag, setRemarkHidden, updateDetails } from "./actions";
-import { DocumentForm, ReactivateForm, RemarkForm, StatusForm, TagForm } from "./Forms";
+import { setRemarkHidden } from "./actions";
+import { EditDetailsDialog } from "./EditDetailsDialog";
+import { DocumentForm, ReactivateForm, RemarkForm, StatusForm } from "./Forms";
 
 const DOC_LABEL: Record<string, string> = { CV: "CV", CERTIFICATE: "Certificate", ID_COPY: "ID copy", OFFER_LETTER: "Offer letter", OTHER: "Other" };
 
@@ -35,7 +30,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
     where: { id },
     include: {
       source: true,
-      tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
       applications: {
         orderBy: [{ applyDate: "desc" }, { createdAt: "desc" }],
         include: {
@@ -53,11 +47,10 @@ export default async function CandidateProfile({ params, searchParams }: { param
   });
   if (!c) notFound();
 
-  const [sources, reasons, openJobs, allTags] = await Promise.all([
+  const [sources, reasons, openJobs] = await Promise.all([
     db.source.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.rejectionReason.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.job.findMany({ where: { status: "OPEN" }, orderBy: { title: "asc" }, select: { id: true, title: true } }),
-    db.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   const tz = user.timeZone;
@@ -94,12 +87,24 @@ export default async function CandidateProfile({ params, searchParams }: { param
   return (
     <div className="space-y-4">
       <LinkButton href={back} variant="link" size="sm" className="-ml-2">← Back to Candidates</LinkButton>
-      <datalist id="all-tags">{allTags.map((t) => <option key={t.id} value={t.name} />)}</datalist>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <Card>
             <CardContent className="flex flex-col items-center gap-3 text-center">
+              {canWrite && (
+                <div className="flex w-full justify-end">
+                  <EditDetailsDialog
+                    sources={sources.map((x) => ({ value: x.id, label: x.name }))}
+                    candidate={{
+                      id: c.id, name: c.name, phone: c.phone ?? "", email: c.email ?? "", currentEmployer: c.currentEmployer ?? "",
+                      yearsExperience: c.yearsExperience?.toString() ?? "", education: c.education ?? "", expectedSalary: c.expectedSalary?.toString() ?? "",
+                      noticePeriod: c.noticePeriod ?? "", paperLocation: c.paperLocation ?? "", linkedinUrl: c.linkedinUrl ?? "",
+                      portfolioUrl: c.portfolioUrl ?? "", sourceId: c.sourceId ?? "", doNotRehire: c.doNotRehire,
+                    }}
+                  />
+                </div>
+              )}
               <Avatar className="size-20"><AvatarFallback className="text-2xl">{initials}</AvatarFallback></Avatar>
               <h1 className="text-xl font-semibold">{c.name}</h1>
               <div className="flex flex-wrap justify-center gap-2">
@@ -132,29 +137,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
                 {row("LinkedIn", link(c.linkedinUrl))}
                 {row("Portfolio", link(c.portfolioUrl))}
               </dl>
-            </CardContent>
-          </Card>
-
-          <Card aria-labelledby="tag-h">
-            <CardHeader><CardTitle id="tag-h">Skills and tags</CardTitle></CardHeader>
-            <CardContent>
-              <ul className="mb-2 flex flex-wrap gap-2">
-                {c.tags.map(({ tag }) => (
-                  <li key={tag.id}>
-                    <Badge variant="secondary" className="h-6 gap-1 pr-1">
-                      {tag.name}
-                      {canWrite && (
-                        <form action={removeTag}>
-                          <input type="hidden" name="candidateId" value={c.id} /><input type="hidden" name="tagId" value={tag.id} />
-                          <Button type="submit" variant="ghost" size="icon-xs" aria-label={`Remove tag ${tag.name}`}>×</Button>
-                        </form>
-                      )}
-                    </Badge>
-                  </li>
-                ))}
-                {c.tags.length === 0 && <li className="text-sm text-muted-foreground">No tags.</li>}
-              </ul>
-              {canWrite && <TagForm candidateId={c.id} />}
             </CardContent>
           </Card>
         </aside>
@@ -223,21 +205,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
                             {d.id === cv?.id && <StatusBadge name="Latest CV" kind="HIRED" />}
                             <LinkButton variant="outline" size="sm" href={`/api/files/${d.id}?download=1`} prefetch={false}>Download</LinkButton>
                           </div>
-                          {isInlinePreviewable(d.mimeType) && (
-                            <Accordion className="mt-1">
-                              <AccordionItem value="preview">
-                                <AccordionTrigger className="py-2 text-sm">Preview</AccordionTrigger>
-                                <AccordionContent>
-                                  {d.mimeType === "application/pdf" ? (
-                                    <iframe title={`Preview of ${d.fileName}`} src={`/api/files/${d.id}`} className="h-[600px] w-full rounded border" />
-                                  ) : (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img alt={`Preview of ${d.fileName}`} src={`/api/files/${d.id}`} className="max-h-[600px] rounded border" />
-                                  )}
-                                </AccordionContent>
-                              </AccordionItem>
-                            </Accordion>
-                          )}
                         </div>
                       </li>
                     ))}
@@ -245,12 +212,8 @@ export default async function CandidateProfile({ params, searchParams }: { param
                   </ul>
                   {canWrite && (
                     <div className="mt-4 border-t pt-4">
-                      <h3 className="mb-2 text-sm font-medium">Add a file (a newer CV never replaces the older one)</h3>
-                      <DocumentForm
-                        candidateId={c.id}
-                        storageMode={mode}
-                        applications={c.applications.map((a) => ({ id: a.id, label: `${a.job.title} (${fmtDate(a.applyDate)})` }))}
-                      />
+                      <h3 className="mb-2 text-sm font-medium">Add a file (a newer CV never replaces the older one). It is saved as soon as it uploads.</h3>
+                      <DocumentForm candidateId={c.id} storageMode={mode} />
                     </div>
                   )}
                 </CardContent>
@@ -302,50 +265,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
           </Tabs>
         </div>
 
-        <aside className="space-y-4 lg:col-span-2 xl:col-span-1">
-          {cv && isInlinePreviewable(cv.mimeType) && (
-            <Card aria-labelledby="cv-h">
-              <CardHeader><CardTitle id="cv-h">Latest CV</CardTitle></CardHeader>
-              <CardContent>
-                {cv.mimeType === "application/pdf" ? (
-                  <iframe title={`Preview of ${cv.fileName}`} src={`/api/files/${cv.id}`} className="h-[420px] w-full rounded border" />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img alt={`Preview of ${cv.fileName}`} src={`/api/files/${cv.id}`} className="max-h-[420px] w-full rounded border object-contain" />
-                )}
-                <p className="mt-2 truncate text-xs text-muted-foreground">{cv.fileName}</p>
-              </CardContent>
-            </Card>
-          )}
-          {canWrite && (
-            <Card aria-labelledby="det-h">
-              <CardHeader><CardTitle id="det-h">Edit details</CardTitle></CardHeader>
-              <CardContent>
-                <ActionForm action={updateDetails} className="grid gap-3">
-                  <input type="hidden" name="candidateId" value={c.id} />
-                  {([
-                    ["name", "Name", c.name, "text"], ["phone", "Phone", c.phone, "tel"], ["email", "Email", c.email, "email"],
-                    ["currentEmployer", "Current employer", c.currentEmployer, "text"], ["yearsExperience", "Years of experience", c.yearsExperience?.toString(), "number"],
-                    ["education", "Education", c.education, "text"], ["expectedSalary", "Expected salary", c.expectedSalary?.toString(), "number"],
-                    ["noticePeriod", "Notice period", c.noticePeriod, "text"], ["paperLocation", "Paper CV location", c.paperLocation, "text"],
-                    ["linkedinUrl", "LinkedIn", c.linkedinUrl, "url"], ["portfolioUrl", "Portfolio", c.portfolioUrl, "url"],
-                  ] as const).map(([n, l, v, t]) => (
-                    <div key={n} className="space-y-1.5">
-                      <Label htmlFor={`d-${n}`}>{l}</Label>
-                      <Input id={`d-${n}`} name={n} type={t} step={t === "number" ? "any" : undefined} defaultValue={v ?? ""} />
-                    </div>
-                  ))}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="d-source">Source</Label>
-                    <SelectField id="d-source" name="sourceId" defaultValue={c.sourceId ?? ""} placeholder="Not set" options={[{ value: "", label: "Not set" }, ...sources.map((s) => ({ value: s.id, label: s.name }))]} />
-                  </div>
-                  <CheckboxField id="d-dnr" name="doNotRehire" defaultChecked={c.doNotRehire} label="Do not rehire" />
-                  <div><Button type="submit">Save details</Button></div>
-                </ActionForm>
-              </CardContent>
-            </Card>
-          )}
-        </aside>
       </div>
     </div>
   );

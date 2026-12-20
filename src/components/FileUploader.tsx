@@ -22,7 +22,7 @@ const DOC_TYPES = [
  * Uploads files as soon as they are chosen and exposes them to the surrounding form
  * as a JSON hidden field named `files`. On a phone, "Take photo" opens the camera (FR-CVI-6).
  */
-export function FileUploader({ mode, initial = [] }: { mode: "blob" | "local"; initial?: Item[] }) {
+export function FileUploader({ mode, initial = [], onComplete }: { mode: "blob" | "local"; initial?: Item[]; onComplete?: (items: Item[]) => void }) {
   const [items, setItems] = useState<Item[]>(initial);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function FileUploader({ mode, initial = [] }: { mode: "blob" | "local"; i
   async function addFiles(files: FileList | null) {
     if (!files) return;
     setError(null);
+    const done: Item[] = [];
     for (const file of Array.from(files)) {
       if (!mimeForName(file.name)) { setError(`"${file.name}" is not an allowed type (PDF, DOC, DOCX, JPG, PNG).`); continue; }
       if (file.size > MAX_FILE_BYTES) { setError(`"${file.name}" is larger than 10 MB.`); continue; }
@@ -47,13 +48,16 @@ export function FileUploader({ mode, initial = [] }: { mode: "blob" | "local"; i
           if (!res.ok) throw new Error(json.error ?? "Upload failed.");
           key = json.pathname;
         }
-        setItems((prev) => [...prev, { key, name: file.name, type: "CV", size: file.size }]);
+        const item = { key, name: file.name, type: "CV", size: file.size };
+        if (onComplete) done.push(item);
+        else setItems((prev) => [...prev, item]);
       } catch (e) {
         setError(`Could not upload "${file.name}": ${(e as Error).message}`);
       } finally {
         setBusy((n) => n - 1);
       }
     }
+    if (done.length > 0) onComplete?.(done);
     if (input.current) input.current.value = "";
     if (camera.current) camera.current.value = "";
   }
