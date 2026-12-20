@@ -1,13 +1,13 @@
 import { db } from "@/lib/db";
 import { requireCan, requireUser } from "@/lib/session";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { SelectField } from "@/components/fields";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { changeRole, setUserActive } from "./actions";
 import { ROLES } from "@/lib/roles";
-import { InviteForm, ReissueForm } from "./InviteForms";
+import { InviteDialog, ReissueForm } from "./InviteForms";
 
 const roleOptions = ROLES.map(([value, label]) => ({ value, label }));
 
@@ -18,11 +18,10 @@ export default async function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Users</h1>
-      <Card aria-labelledby="invite-h">
-        <CardHeader><CardTitle id="invite-h">Invite a user</CardTitle></CardHeader>
-        <CardContent><InviteForm /></CardContent>
-      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Users</h1>
+        <InviteDialog />
+      </div>
       <Card aria-label="All users">
         <CardContent>
           <Table>

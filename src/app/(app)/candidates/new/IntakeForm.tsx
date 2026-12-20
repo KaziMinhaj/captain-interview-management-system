@@ -131,6 +131,10 @@ function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
           <Label htmlFor="stageName">Status</Label>
           <SelectField id="stageName" name="stageName" defaultValue={v.stageName ?? "Applied"} options={props.stages.map((s) => ({ value: s.name, label: s.name }))} onValueChange={setStageName} />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="paperLocation">Where is the paper CV kept? (hard copies)</Label>
+          <Input id="paperLocation" name="paperLocation" placeholder="File or box number" defaultValue={v.paperLocation} />
+        </div>
         {showReason && (
           <div className="space-y-1.5">
             <Label htmlFor="reasonId">Reason *</Label>
@@ -149,10 +153,6 @@ function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
             <Textarea id="comment" name="comment" rows={2} required={kind !== "WITHDRAWN"} defaultValue={v.comment} />
           </div>
         )}
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="paperLocation">Where is the paper CV kept? (hard copies)</Label>
-          <Input id="paperLocation" name="paperLocation" placeholder="File or box number" defaultValue={v.paperLocation} />
-        </div>
       </div>
 
       <fieldset className="space-y-1.5">

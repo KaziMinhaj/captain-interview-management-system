@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { UserPlus } from "lucide-react";
 import { FormError } from "@/components/AuthCard";
 import { SelectField } from "@/components/fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLES } from "@/lib/roles";
@@ -23,25 +25,54 @@ function LinkBox({ link }: { link: string }) {
   );
 }
 
-export function InviteForm() {
+export function InviteDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button />}>
+        <UserPlus /> Create invitation
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Invite a user</DialogTitle>
+          <DialogDescription>They get a link to set their password and sign in.</DialogDescription>
+        </DialogHeader>
+        {open && <InviteForm onClose={() => setOpen(false)} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function InviteForm({ onClose }: { onClose: () => void }) {
   const [state, action, pending] = useActionState(inviteUser, undefined);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-4 sm:items-end">
-      <div className="sm:col-span-4"><FormError message={state?.error} /></div>
-      <div className="space-y-1.5">
-        <Label htmlFor="inv-name">Name</Label>
-        <Input id="inv-name" name="name" required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="inv-email">Email</Label>
-        <Input id="inv-email" name="email" type="email" required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="inv-role">Role</Label>
-        <SelectField id="inv-role" name="role" options={roleOptions} defaultValue="RECRUITER" />
-      </div>
-      <Button type="submit" disabled={pending}>Create invitation</Button>
-      <div className="sm:col-span-4">{state?.link && <LinkBox link={state.link} />}</div>
+    <form action={action} className="space-y-3">
+      <FormError message={state?.error} />
+      {state?.link ? (
+        <>
+          <LinkBox link={state.link} />
+          <div className="flex justify-end"><Button type="button" onClick={onClose}>Done</Button></div>
+        </>
+      ) : (
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor="inv-name">Name</Label>
+            <Input id="inv-name" name="name" required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="inv-email">Email</Label>
+            <Input id="inv-email" name="email" type="email" required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="inv-role">Role</Label>
+            <SelectField id="inv-role" name="role" options={roleOptions} defaultValue="RECRUITER" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={pending}>{pending ? "Creating..." : "Create invitation"}</Button>
+          </div>
+        </>
+      )}
     </form>
   );
 }
