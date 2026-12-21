@@ -12,15 +12,6 @@ describe("validateStatusChange", () => {
     expect(validateStatusChange({ kind: "WITHDRAWN" }).ok).toBe(false);
     expect(validateStatusChange({ kind: "WITHDRAWN", reasonId: "r" }).ok).toBe(true);
   });
-  it("waiting list needs a comment; follow-up is optional and date-checked", () => {
-    expect(validateStatusChange({ kind: "WAITING" }).ok).toBe(false);
-    expect(validateStatusChange({ kind: "WAITING", comment: "Hold" }).ok).toBe(true);
-    expect(validateStatusChange({ kind: "WAITING", comment: "Hold", followUpDate: "2027-02-01" }).ok).toBe(true);
-    expect(validateStatusChange({ kind: "WAITING", comment: "Hold", followUpDate: "soon" }).ok).toBe(false);
-  });
-  it("follow-up date is rejected on other statuses", () => {
-    expect(validateStatusChange({ kind: "ACTIVE", followUpDate: "2027-02-01" }).ok).toBe(false);
-  });
   it("active and hired moves need nothing", () => {
     expect(validateStatusChange({ kind: "ACTIVE" }).ok).toBe(true);
     expect(validateStatusChange({ kind: "HIRED" }).ok).toBe(true);

@@ -5,7 +5,7 @@ const rows = (): StatusRow[] => [
   { id: "a", name: "Applied", kind: "ACTIVE", order: 1, used: 3 },
   { id: "i", name: "Interviewed", kind: "ACTIVE", order: 2, used: 0 },
   { id: "h", name: "Hired", kind: "HIRED", order: 3, used: 0 },
-  { id: "w", name: "Waiting list", kind: "WAITING", order: 4, used: 0 },
+  { id: "w", name: "Rejected", kind: "REJECTED", order: 4, used: 0 },
 ];
 const get = (id: string) => rows().find((r) => r.id === id)!;
 
@@ -13,12 +13,6 @@ describe("status rules", () => {
   it("cannot delete a status that candidates use", () => {
     expect(checkDelete(rows(), get("a"))).toMatch(/3 candidate records/);
     expect(checkDelete(rows(), get("i"))).toBeNull();
-  });
-
-  it("keeps at least one waiting-list status", () => {
-    expect(checkDelete(rows(), get("w"))).toMatch(/Waiting list/);
-    const two = [...rows(), { id: "w2", name: "Parked", kind: "WAITING" as const, order: 5, used: 0 }];
-    expect(checkDelete(two, two[3])).toBeNull();
   });
 
   it("keeps a normal status first", () => {
@@ -34,7 +28,7 @@ describe("status rules", () => {
   it("cannot change the behaviour of a used status", () => {
     expect(checkKindChange(rows(), get("a"), "REJECTED")).toMatch(/already used/);
     expect(checkKindChange(rows(), get("a"), "ACTIVE")).toBeNull();
-    expect(checkKindChange(rows(), get("w"), "ACTIVE")).toMatch(/Waiting list/);
+    expect(checkKindChange(rows(), get("w"), "ACTIVE")).toBeNull();
   });
 
   it("move reports edges", () => {

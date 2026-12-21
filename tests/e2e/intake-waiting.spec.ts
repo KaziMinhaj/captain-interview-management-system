@@ -29,7 +29,7 @@ test("a phone number in another format is caught as a duplicate and the CV is ad
   await expect(page.locator("#app-h + ul > li")).toHaveCount(2);
 });
 
-test("rejecting needs a reason and a comment; waiting list needs a comment", async ({ page }) => {
+test("rejecting needs a reason and a comment", async ({ page }) => {
   const name = unique("Status Rules");
   await addCandidate(page, { name, phone: "0304" + Math.floor(1e6 + Math.random() * 9e6) });
   await page.getByLabel("Change status").selectOption({ label: "Rejected" });
@@ -37,33 +37,6 @@ test("rejecting needs a reason and a comment; waiting list needs a comment", asy
   await expect(page.getByRole("heading", { name: "Applications" })).toBeVisible();
   await expect(page.locator("#app-h + ul")).toContainText("Applied");
 
-  await page.getByLabel("Change status").selectOption({ label: "Waiting list" });
-  await page.getByLabel(/Comment/).fill("Budget on hold until Q2");
-  await page.getByLabel("Follow-up date").fill("2020-01-01");
-  await page.getByRole("button", { name: "Move" }).click();
-  await expect(page.getByText("Moved to Waiting list.")).toBeVisible();
-});
-
-test("waiting list shows the candidate, due follow-up is flagged, and reactivate creates a new application", async ({ page }) => {
-  const name = unique("Wait Reactivate");
-  await addCandidate(page, { name, phone: "0305" + Math.floor(1e6 + Math.random() * 9e6) });
-  await page.getByLabel("Change status").selectOption({ label: "Waiting list" });
-  await page.getByLabel(/Comment/).fill("Good profile, no opening now");
-  await page.getByLabel("Follow-up date").fill("2020-01-01");
-  await page.getByRole("button", { name: "Move" }).click();
-  await expect(page.getByText("Moved to Waiting list.")).toBeVisible();
-
-  await page.goto("/waiting?due=1");
-  await expect(page.getByRole("link", { name })).toBeVisible();
-
-  await page.getByRole("link", { name }).click();
-  await page.getByLabel("Reactivate for position").selectOption({ label: "E2E Engineer" });
-  await page.getByRole("button", { name: /Reactivate/ }).click();
-  await expect(page.getByText("Reactivated as a new application dated today.")).toBeVisible();
-  await expect(page.locator("#app-h + ul > li")).toHaveCount(2);
-
-  await page.goto("/waiting");
-  await expect(page.getByRole("link", { name })).toHaveCount(0);
 });
 
 test("remarks cannot be edited and a newer CV keeps the older one", async ({ page }) => {

@@ -13,7 +13,7 @@ describe("default roles", () => {
   });
 
   it("recruiters manage candidates and positions but not users, roles, lists or audit", () => {
-    for (const a of ["candidate.view", "candidate.create", "candidate.edit", "candidate.export", "waiting.view", "job.create"] as const) {
+    for (const a of ["candidate.view", "candidate.create", "candidate.edit", "candidate.export", "job.create"] as const) {
       expect(can(role("RECRUITER"), a)).toBe(true);
     }
     for (const a of ["users.manage", "roles.manage", "lists.manage", "audit.view", "remark.hide"] as const) {

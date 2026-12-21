@@ -15,7 +15,7 @@ test("login page", async ({ page }) => {
 
 test("main screens for a recruiter", async ({ page }) => {
   await loginOk(page, "recruiter");
-  for (const path of ["/", "/candidates/new", "/waiting", "/jobs"]) {
+  for (const path of ["/", "/candidates/new", "/jobs"]) {
     await page.goto(path);
     expect(await scan(page), path).toEqual([]);
   }

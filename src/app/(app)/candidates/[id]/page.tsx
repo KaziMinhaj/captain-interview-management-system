@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { setRemarkHidden } from "./actions";
 import { EditDetailsDialog } from "./EditDetailsDialog";
-import { DocumentForm, ReactivateForm, RemarkForm } from "./Forms";
+import { DocumentForm, RemarkForm } from "./Forms";
 import { UpdateStatusDialog } from "./UpdateStatusDialog";
 
 const DOC_LABEL: Record<string, string> = { CV: "CV", CERTIFICATE: "Certificate", ID_COPY: "ID copy", OFFER_LETTER: "Offer letter", OTHER: "Other" };
@@ -38,7 +38,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
           stage: true,
           source: true,
           rejectionReason: true,
-          reactivations: { select: { id: true, applyDate: true } },
           stageChanges: { include: { user: true, fromStage: true, toStage: true, reason: true } },
         },
       },
@@ -48,10 +47,9 @@ export default async function CandidateProfile({ params, searchParams }: { param
   });
   if (!c) notFound();
 
-  const [sources, reasons, openJobs] = await Promise.all([
+  const [sources, reasons] = await Promise.all([
     db.source.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.rejectionReason.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
-    db.job.findMany({ where: { status: "OPEN" }, orderBy: { title: "asc" }, select: { id: true, title: true } }),
   ]);
 
   const tz = user.timeZone;
@@ -160,7 +158,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
         <CardContent>
           <ul className="space-y-3">
             {c.applications.map((a) => {
-              const reactivated = a.reactivations[0];
               return (
                 <li key={a.id} className="rounded-lg border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -170,14 +167,8 @@ export default async function CandidateProfile({ params, searchParams }: { param
                   <p className="text-sm text-muted-foreground">
                     Applied {fmtDate(a.applyDate)}{a.source ? ` via ${a.source.name}` : ""}
                     {a.rejectionReason ? ` · Reason: ${a.rejectionReason.name}` : ""}
-                    {a.stage.kind === "WAITING" && a.waitingSince ? ` · Waiting since ${fmtDate(a.waitingSince)}` : ""}
-                    {a.stage.kind === "WAITING" && a.followUpDate ? ` · Follow up ${fmtDate(a.followUpDate)}` : ""}
                     {a.joiningDate ? ` · Joining ${fmtDate(a.joiningDate)}` : ""}
-                    {reactivated ? ` · Reactivated on ${fmtDate(reactivated.applyDate)}` : ""}
                   </p>
-                  {canWrite && a.stage.kind === "WAITING" && !reactivated && (
-                    <ReactivateForm candidateId={c.id} applicationId={a.id} jobs={openJobs} defaultJobId={a.jobId} />
-                  )}
                 </li>
               );
             })}

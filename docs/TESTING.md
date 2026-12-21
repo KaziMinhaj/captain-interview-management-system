@@ -36,8 +36,7 @@ npm run test:perf
 | CV upload and type checks (FR-CAN-2, NFR-SEC-5) | `files.test.ts`, `intake-waiting.spec.ts` (fake PDF) |
 | Candidate list, filters, sort, CSV (FR-LST) | `list-params.test.ts`, `list.perf.test.ts` |
 | Profile, documents versions, remarks (FR-PRO) | `intake-waiting.spec.ts` (remarks and CV versions) |
-| Rejection and waiting-list rules (FR-PIP-3, FR-PRO-5, FR-WAI-1) | `applications.test.ts`, `intake-waiting.spec.ts` |
-| Waiting list, follow-up, reactivate (FR-WAI-2..5) | `intake-waiting.spec.ts` |
+| Rejection rules (FR-PIP-3, FR-PRO-5) | `applications.test.ts`, `intake-waiting.spec.ts` |
 | Search inside CVs (FR-LST-6) | `intake-waiting.spec.ts` (CV word), `list.perf.test.ts` |
 | Audit log append-only (NFR-AUD-1) | DB trigger in migration `0001_init` |
 | Accessibility (NFR-ACC-1) | `a11y.spec.ts` (axe, WCAG 2.1 A/AA) |

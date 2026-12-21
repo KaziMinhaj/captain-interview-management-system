@@ -26,7 +26,6 @@ const schema = z.object({
   stageName: z.string().min(1),
   comment: z.string().trim().max(2000).optional(),
   reasonId: z.string().optional(),
-  followUpDate: z.string().optional(),
   paperLocation: z.string().trim().max(120).optional(),
   resolution: z.string().optional(),
   intent: z.string().optional(),
@@ -122,7 +121,6 @@ export async function createCandidate(_prev: IntakeState, form: FormData): Promi
         userId: user.id,
         comment: d.comment,
         reasonId: d.reasonId,
-        followUpDate: d.followUpDate || null,
       });
       if (docs.length) {
         await tx.document.createMany({

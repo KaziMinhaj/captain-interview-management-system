@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
 import { CalendarIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -147,6 +148,57 @@ export function CheckboxField({ id, name, defaultChecked = false, label, disable
       <label htmlFor={id} className="text-sm leading-none">
         {label}
       </label>
+    </div>
+  );
+}
+
+/** One calendar for a date range. Submits two yyyy-mm-dd fields, named by fromName and toName. */
+export function DateRangePicker({
+  id,
+  fromName,
+  toName,
+  defaultFrom,
+  defaultTo,
+  placeholder = "Any date",
+  className,
+}: {
+  id?: string;
+  fromName: string;
+  toName: string;
+  defaultFrom?: string;
+  defaultTo?: string;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [range, setRange] = useState<DateRange | undefined>(() => {
+    const from = parse(defaultFrom);
+    return from || parse(defaultTo) ? { from, to: parse(defaultTo) } : undefined;
+  });
+  const label = range?.from
+    ? range.to
+      ? `${format(range.from, "LLL d, y")} - ${format(range.to, "LLL d, y")}`
+      : format(range.from, "LLL d, y")
+    : placeholder;
+  return (
+    <div className={cn("flex gap-1", className)}>
+      <input type="hidden" name={fromName} value={range?.from ? iso(range.from) : ""} />
+      <input type="hidden" name={toName} value={range?.to ? iso(range.to) : range?.from ? iso(range.from) : ""} />
+      <Popover>
+        <PopoverTrigger
+          render={<Button id={id} type="button" variant="outline" className={cn("w-full justify-start font-normal", !range?.from && "text-muted-foreground")} />}
+        >
+          <CalendarIcon />
+          {label}
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar mode="range" selected={range} defaultMonth={range?.from} onSelect={setRange} numberOfMonths={2} captionLayout="dropdown" startMonth={new Date(2015, 0)} endMonth={new Date(2040, 11)} />
+        </PopoverContent>
+      </Popover>
+      {range?.from && (
+        <Button type="button" variant="ghost" size="icon" aria-label="Clear dates" onClick={() => setRange(undefined)}>
+          <XIcon />
+        </Button>
+      )}
     </div>
   );
 }

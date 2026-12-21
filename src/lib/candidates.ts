@@ -47,14 +47,12 @@ export async function defaultTemplate() {
   return t;
 }
 
-type StatusFields = { comment?: string | null; reasonId?: string | null; followUpDate?: string | null };
+type StatusFields = { comment?: string | null; reasonId?: string | null };
 
 function statusData(kind: string, f: StatusFields) {
   const reject = kind === "REJECTED" || kind === "WITHDRAWN";
   return {
     rejectionReasonId: reject ? (f.reasonId ?? null) : null,
-    waitingSince: kind === "WAITING" ? new Date() : null,
-    followUpDate: kind === "WAITING" && f.followUpDate ? new Date(f.followUpDate) : null,
   };
 }
 

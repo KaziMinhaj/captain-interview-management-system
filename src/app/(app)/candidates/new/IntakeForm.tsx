@@ -59,7 +59,7 @@ function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
   const [hasJob, setHasJob] = useState(false);
   const kind = props.stages.find((s) => s.name === stageName)?.kind ?? "ACTIVE";
   const showReason = kind === "REJECTED" || kind === "WITHDRAWN";
-  const showComment = showReason || kind === "WAITING";
+  const showComment = showReason;
 
   return (
     <form action={action} className="space-y-4">
@@ -139,12 +139,6 @@ function IntakeFormInner(props: Props & { onSaved: (name: string) => void }) {
           <div className="space-y-1.5">
             <Label htmlFor="reasonId">Reason *</Label>
             <SelectField id="reasonId" name="reasonId" defaultValue={v.reasonId ?? ""} options={props.reasons.map((r) => ({ value: r.id, label: r.name }))} />
-          </div>
-        )}
-        {kind === "WAITING" && (
-          <div className="space-y-1.5">
-            <Label htmlFor="followUpDate">Follow-up date</Label>
-            <DatePicker id="followUpDate" name="followUpDate" defaultValue={v.followUpDate} />
           </div>
         )}
         {showComment && (

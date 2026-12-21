@@ -17,7 +17,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         show={{
           candidates: hasAny(user, "candidate.view"),
           add: can(user, "candidate.create"),
-          waiting: can(user, "waiting.view"),
           jobs: can(user, "job.view"),
           users: can(user, "users.manage"),
           roles: can(user, "roles.manage"),

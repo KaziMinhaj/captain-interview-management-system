@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { FormError } from "@/components/AuthCard";
-import { DatePicker, SelectField } from "@/components/fields";
+import { SelectField } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -23,7 +23,7 @@ export function UpdateStatusDialog({ candidateId, apps, reasons }: { candidateId
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Update status</DialogTitle>
-          <DialogDescription>Choose the new status. Rejected, Waiting list and Withdrawn ask for a reason or comment.</DialogDescription>
+          <DialogDescription>Choose the new status. Rejected and Withdrawn ask for a reason.</DialogDescription>
         </DialogHeader>
         {open && (
           <div className="space-y-6">
@@ -46,7 +46,7 @@ function Form({ candidateId, app, showTitle, reasons, onDone }: { candidateId: s
   }, undefined);
   const kind = app.stages.find((s) => s.id === stageId)?.kind;
   const reject = kind === "REJECTED" || kind === "WITHDRAWN";
-  const needsComment = kind === "REJECTED" || kind === "WAITING";
+  const needsComment = kind === "REJECTED";
   const id = `st-${app.id}`;
   return (
     <form action={action} className="space-y-3">
@@ -62,12 +62,6 @@ function Form({ candidateId, app, showTitle, reasons, onDone }: { candidateId: s
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-r`}>Reason *</Label>
           <SelectField id={`${id}-r`} name="reasonId" options={reasons.map((r) => ({ value: r.id, label: r.name }))} />
-        </div>
-      )}
-      {kind === "WAITING" && (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${id}-f`}>Follow-up date</Label>
-          <DatePicker id={`${id}-f`} name="followUpDate" />
         </div>
       )}
       <div className="space-y-1.5">

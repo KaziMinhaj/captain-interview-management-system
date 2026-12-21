@@ -27,7 +27,6 @@ const STAGES: { name: string; kind: StageKind }[] = [
   { name: "Interviewed", kind: "ACTIVE" },
   { name: "Hired", kind: "HIRED" },
   { name: "Rejected", kind: "REJECTED" },
-  { name: "Waiting list", kind: "WAITING" },
   { name: "Withdrawn", kind: "WITHDRAWN" },
 ];
 

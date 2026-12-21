@@ -3,11 +3,10 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/authz";
 import { requireUser } from "@/lib/session";
 import { PAGE_SIZE, parseListParams, queryCandidates, statusCounts, type ListParams, type SortKey } from "@/lib/candidate-list";
-import { DatePicker, SelectField } from "@/components/fields";
+import { DateRangePicker, SelectField } from "@/components/fields";
 import { AddCandidate } from "./candidates/new/AddCandidate";
 import { LinkButton } from "@/components/LinkButton";
 import { PageNav } from "@/components/PageNav";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,16 +30,12 @@ function qs(p: ListParams, over: Partial<Record<keyof ListParams, string | numbe
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
   const p = parseListParams(await searchParams);
-  const today = new Date(new Date().toISOString().slice(0, 10));
-  const [{ rows, total }, counts, jobs, sources, tags, due] = await Promise.all([
+  const [{ rows, total }, counts, jobs, sources, tags] = await Promise.all([
     queryCandidates(user, p),
     statusCounts(user, p),
     db.job.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
     db.source.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.tag.findMany({ orderBy: { name: "asc" } }),
-    can(user, "waiting.view")
-      ? db.application.count({ where: { stage: { kind: "WAITING" }, reactivations: { none: {} }, followUpDate: { lte: today } } })
-      : Promise.resolve(0),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const here = `/?${qs(p)}`;
@@ -63,16 +58,6 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
           {can(user, "candidate.create") && <AddCandidate />}
         </div>
       </div>
-
-      {due > 0 && (
-        <Alert className="border-amber-300 bg-amber-50 text-amber-900">
-          <AlertDescription className="text-inherit">
-            <Link href="/waiting?due=1" className="block">
-              <strong>{due}</strong> waiting-list candidate{due === 1 ? " is" : "s are"} due for follow-up. Open the list →
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
 
       <nav aria-label="Status" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {counts.filter((c) => c.status !== "Hired").map((c) => ({ status: c.status, label: c.status, n: c.n })).map((c) => (
@@ -107,12 +92,8 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
               <SelectField id="tag" name="tag" options={opt(tags)} defaultValue={p.tag} placeholder="All" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="from">Applied from</Label>
-              <DatePicker id="from" name="from" defaultValue={p.from} placeholder="Any date" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="to">Applied to</Label>
-              <DatePicker id="to" name="to" defaultValue={p.to} placeholder="Any date" />
+              <Label htmlFor="range">Applied between</Label>
+              <DateRangePicker id="range" fromName="from" toName="to" defaultFrom={p.from} defaultTo={p.to} placeholder="Any date" />
             </div>
             <input type="hidden" name="status" value={p.status} />
             <input type="hidden" name="sort" value={p.sort} />

@@ -9,7 +9,6 @@ import {
 const LABELS: Record<string, string> = {
   candidates: "Candidates",
   new: "Add candidate",
-  waiting: "Waiting list",
   jobs: "Positions",
   admin: "Administration",
   users: "Users",

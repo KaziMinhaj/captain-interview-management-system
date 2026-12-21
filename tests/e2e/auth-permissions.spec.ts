@@ -24,7 +24,7 @@ test("interviewer cannot open admin pages or candidates", async ({ page, browser
   const ctx = await browser.newContext();
   const other = await ctx.newPage();
   await loginOk(other, "interviewer");
-  for (const path of ["/admin/users", "/admin/audit", "/jobs", "/candidates/new", "/waiting"]) {
+  for (const path of ["/admin/users", "/admin/audit", "/jobs", "/candidates/new"]) {
     const res = await other.goto(path);
     expect(res?.status(), path).toBe(404);
   }

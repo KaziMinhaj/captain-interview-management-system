@@ -199,6 +199,8 @@ The candidate list is the home screen.
 
 This section addresses the main problem: finding older CVs again.
 
+> **Scope change (2026-12-21):** the waiting list module was removed at the product owner's request. FR-WAI-1 to FR-WAI-5 and FR-WAI-7 are no longer built: there is no waiting-list screen, follow-up date or reactivate action. FR-WAI-6 (rejected candidates searchable, Do not rehire) still applies. Admins can still create any status on the Statuses screen.
+
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-WAI-1 | Waiting list is a status next to Hired and Rejected. Moving a candidate there requires a reason and allows an optional follow-up date. | Must |

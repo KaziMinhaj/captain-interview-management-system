@@ -17,9 +17,8 @@ export const PERMISSIONS = [
   { key: "candidate.create", label: "Add candidates", hint: "Add a candidate and upload their CV.", group: "Candidates" },
   { key: "candidate.edit", label: "Edit candidates", hint: "Edit details, tags, remarks and documents on a profile.", group: "Candidates" },
   { key: "candidate.export", label: "Export candidates", hint: "Download the candidate list as CSV.", group: "Candidates" },
-  { key: "application.move", label: "Change status", hint: "Move a candidate to another status (Waiting list, Rejected, ...).", group: "Candidates", scoped: true },
+  { key: "application.move", label: "Change status", hint: "Move a candidate to another status (Called for interview, Rejected, ...).", group: "Candidates", scoped: true },
   { key: "remark.hide", label: "Hide remarks", hint: "Hide a remark from a profile.", group: "Candidates" },
-  { key: "waiting.view", label: "View waiting list", hint: "Open the waiting list and follow-up reminders.", group: "Waiting list" },
   { key: "job.view", label: "View positions", hint: "Open the Positions page.", group: "Positions" },
   { key: "job.create", label: "Add positions", hint: "Create a new position.", group: "Positions" },
   { key: "job.edit", label: "Edit positions", hint: "Change a position's status.", group: "Positions", scoped: true },
@@ -49,7 +48,7 @@ export const DEFAULT_ROLES: { id: string; key: string; name: string; description
     description: "Adds and manages candidates and positions.",
     permissions: {
       "candidate.view": "ALL", "candidate.create": "ALL", "candidate.edit": "ALL", "candidate.export": "ALL",
-      "application.move": "ALL", "waiting.view": "ALL", "job.view": "ALL", "job.create": "ALL", "job.edit": "ALL",
+      "application.move": "ALL", "job.view": "ALL", "job.create": "ALL", "job.edit": "ALL",
     },
   },
   {

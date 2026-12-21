@@ -11,8 +11,8 @@ export const fmtDate = (d: Date | null | undefined) => (d ? d.toISOString().slic
 
 export const fmtSize = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
-/** Only allow in-app back links to the list or waiting list. */
+/** Only allow in-app back links to the candidate list. */
 export function safeBack(from: string | undefined, fallback = "/"): string {
-  if (from && (from.startsWith("/?") || from === "/" || from.startsWith("/waiting"))) return from;
+  if (from && (from.startsWith("/?") || from === "/")) return from;
   return fallback;
 }

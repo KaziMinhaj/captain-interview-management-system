@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Interview Management System",
-  description: "Track candidates, CVs, waiting lists and interviews",
+  description: "Track candidates, CVs and interviews",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

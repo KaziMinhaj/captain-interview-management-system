@@ -23,7 +23,7 @@ async function load() {
     include: { _count: { select: { applications: true, fromChanges: true, toChanges: true } } },
   });
   const rows: StatusRow[] = stages.map((s) => ({
-    id: s.id, name: s.name, kind: s.kind, order: s.order,
+    id: s.id, name: s.name, kind: s.kind as StatusKind, order: s.order,
     used: s._count.applications + s._count.fromChanges + s._count.toChanges,
   }));
   return { templateId: t.id, rows };

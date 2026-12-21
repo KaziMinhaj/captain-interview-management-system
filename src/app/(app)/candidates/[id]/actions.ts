@@ -8,7 +8,7 @@ import { can } from "@/lib/authz";
 import { canViewCandidate } from "@/lib/access";
 import { requireUser } from "@/lib/session";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
-import { createApplication, moveApplication, UserError } from "@/lib/candidates";
+import { moveApplication, UserError } from "@/lib/candidates";
 import { parseUploadedItems, verifyUploads } from "@/lib/documents";
 import type { ActionState } from "@/components/ActionForm";
 
@@ -101,7 +101,6 @@ export async function changeStatus(_p: ActionState, form: FormData): Promise<Act
         toStageId: z.string().min(1, "Choose a status."),
         comment: z.string().trim().max(2000).optional(),
         reasonId: z.string().optional(),
-        followUpDate: z.string().optional(),
       })
       .parse(Object.fromEntries(form));
     const user = await viewer(d.candidateId);
@@ -113,48 +112,11 @@ export async function changeStatus(_p: ActionState, form: FormData): Promise<Act
       userId: user.id,
       comment: d.comment,
       reasonId: d.reasonId,
-      followUpDate: d.followUpDate || null,
     });
     revalidatePath(`/candidates/${d.candidateId}`);
     revalidatePath("/");
     return `Moved to ${to.name}.`;
   });
-}
-
-export async function reactivate(_p: ActionState, form: FormData): Promise<ActionState> {
-  let newId = "";
-  const res = await run(async () => {
-    const d = z
-      .object({ candidateId: z.string(), applicationId: z.string(), jobId: z.string().min(1, "Choose a position."), comment: z.string().trim().max(2000).optional() })
-      .parse(Object.fromEntries(form));
-    const user = await writer(d.candidateId);
-    const old = await db.application.findFirstOrThrow({
-      where: { id: d.applicationId, candidateId: d.candidateId },
-      include: { stage: true, reactivations: { select: { id: true } } },
-    });
-    if (old.stage.kind !== "WAITING") throw new UserError("Only waiting-list applications can be reactivated.");
-    if (old.reactivations.length > 0) throw new UserError("This application was already reactivated.");
-    const job = await db.job.findUniqueOrThrow({ where: { id: d.jobId } });
-    if (job.status !== "OPEN") throw new UserError("That position is not open for applications.");
-    const app = await db.$transaction((tx) =>
-      createApplication(tx, {
-        candidateId: d.candidateId,
-        jobId: d.jobId,
-        sourceId: old.sourceId,
-        applyDate: new Date(new Date().toISOString().slice(0, 10)),
-        userId: user.id,
-        comment: d.comment || "Reactivated from the waiting list",
-        reactivatedFromId: old.id,
-      }),
-    );
-    newId = app.id;
-    await audit({ actorId: user.id, action: "application.reactivated", targetType: "Application", targetId: app.id, meta: { from: old.id } });
-    revalidatePath(`/candidates/${d.candidateId}`);
-    revalidatePath("/waiting");
-    revalidatePath("/");
-    return "Reactivated as a new application dated today.";
-  });
-  return res ?? (newId ? { ok: "Reactivated." } : undefined);
 }
 
 export async function addRemark(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -164,8 +126,6 @@ export async function addRemark(_p: ActionState, form: FormData): Promise<Action
       .parse(Object.fromEntries(form));
     const user = await viewer(d.candidateId);
     const r = await db.remark.create({ data: { candidateId: d.candidateId, type: d.type, body: d.body, authorId: user.id } });
-    // A call remark counts as contact for the waiting-list "last contacted" column (FR-WAI-2).
-    if (d.type === "CALL") await db.application.updateMany({ where: { candidateId: d.candidateId, stage: { kind: "WAITING" } }, data: { lastContactedAt: new Date() } });
     await audit({ actorId: user.id, action: "remark.added", targetType: "Remark", targetId: r.id });
     revalidatePath(`/candidates/${d.candidateId}`);
     return "Remark added.";
