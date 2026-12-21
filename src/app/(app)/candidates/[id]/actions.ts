@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/session";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
 import { moveApplication, UserError } from "@/lib/candidates";
 import { parseUploadedItems, verifyUploads } from "@/lib/documents";
+import { deleteFile } from "@/lib/storage";
 import type { ActionState } from "@/components/ActionForm";
 
 async function run(fn: () => Promise<string | void>): Promise<ActionState> {
@@ -143,6 +144,30 @@ export async function setRemarkHidden(form: FormData) {
   });
   await audit({ actorId: user.id, action: hidden ? "remark.hidden" : "remark.unhidden", targetType: "Remark", targetId: id });
   revalidatePath(`/candidates/${r.candidateId}`);
+}
+
+export async function removeDocument(_p: { error?: string } | undefined, form: FormData): Promise<{ error?: string } | undefined> {
+  const user = await requireUser();
+  const id = String(form.get("id"));
+  const doc = await db.document.findUnique({ where: { id } });
+  if (!doc) return { error: "That document no longer exists." };
+  if (!can(user, "candidate.edit") || !(await canViewCandidate(user, doc.candidateId))) return { error: "Not allowed." };
+  await db.document.delete({ where: { id } });
+  // The record is the source of truth; a leftover file is harmless, so a storage error is not fatal.
+  try { await deleteFile(doc.blobKey); } catch { /* ignore */ }
+  await audit({ actorId: user.id, action: "document.removed", targetType: "Candidate", targetId: doc.candidateId, meta: { fileName: doc.fileName, type: doc.type } });
+  revalidatePath(`/candidates/${doc.candidateId}`);
+  return undefined;
+}
+
+export async function removeRemark(_p: { error?: string } | undefined, form: FormData): Promise<{ error?: string } | undefined> {
+  const user = await requireUser();
+  if (!can(user, "remark.hide")) return { error: "Only admins can remove remarks." };
+  const id = String(form.get("id"));
+  const r = await db.remark.update({ where: { id }, data: { hidden: true, hiddenById: user.id, hiddenAt: new Date() } });
+  await audit({ actorId: user.id, action: "remark.hidden", targetType: "Remark", targetId: id });
+  revalidatePath(`/candidates/${r.candidateId}`);
+  return undefined;
 }
 
 export async function addDocuments(_p: ActionState, form: FormData): Promise<ActionState> {

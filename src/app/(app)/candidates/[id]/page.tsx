@@ -1,23 +1,25 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { Download, FileImage, FileText, FileType } from "lucide-react";
 import { db } from "@/lib/db";
 import { can } from "@/lib/authz";
 import { canViewCandidate } from "@/lib/access";
 import { requireUser } from "@/lib/session";
 import { fmtDate, fmtDateTime, fmtSize, safeBack } from "@/lib/format";
 import { storageMode } from "@/lib/storage";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { LinkButton } from "@/components/LinkButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { setRemarkHidden } from "./actions";
+import { removeDocument, removeRemark, setRemarkHidden } from "./actions";
+import { AddRemarkDialog } from "./AddRemarkDialog";
+import { AddDocumentDialog } from "./AddDocumentDialog";
 import { EditDetailsDialog } from "./EditDetailsDialog";
-import { DocumentForm, RemarkForm } from "./Forms";
 import { UpdateStatusDialog } from "./UpdateStatusDialog";
 
 const DOC_LABEL: Record<string, string> = { CV: "CV", CERTIFICATE: "Certificate", ID_COPY: "ID copy", OFFER_LETTER: "Offer letter", OTHER: "Other" };
@@ -197,57 +199,115 @@ export default async function CandidateProfile({ params, searchParams }: { param
 
         <TabsContent value="documents">
           <Card aria-labelledby="doc-h">
-            <CardHeader><CardTitle id="doc-h">Documents</CardTitle></CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle id="doc-h">Documents</CardTitle>
+              {canWrite && <AddDocumentDialog candidateId={c.id} storageMode={mode} />}
+            </CardHeader>
             <CardContent>
-              <ul>
-                {c.documents.map((d, i) => (
-                  <li key={d.id}>
-                    {i > 0 && <Separator />}
-                    <div className="py-3">
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <Badge variant="outline">{DOC_LABEL[d.type]}</Badge>
-                        <span className="font-medium">{d.fileName}</span>
-                        <span className="text-muted-foreground">{fmtSize(d.sizeBytes)} · {fmtDateTime(d.createdAt, tz)} · {d.addedBy.name}</span>
-                        {d.id === cv?.id && <StatusBadge name="Latest CV" kind="HIRED" />}
-                        <LinkButton variant="outline" size="sm" href={`/api/files/${d.id}?download=1`} prefetch={false}>Download</LinkButton>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-                {c.documents.length === 0 && <li className="py-2 text-sm text-muted-foreground">No documents yet.</li>}
-              </ul>
-              {canWrite && (
-                <div className="mt-4 border-t pt-4">
-                  <h3 className="mb-2 text-sm font-medium">Add a file (a newer CV never replaces the older one). It is saved as soon as it uploads.</h3>
-                  <DocumentForm candidateId={c.id} storageMode={mode} />
-                </div>
-              )}
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Document</TableHead>
+                    <TableHead>Size</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Added by</TableHead>
+                    <TableHead>Added at</TableHead>
+                    <TableHead><span className="sr-only">Actions</span></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {c.documents.map((d) => {
+                    const Icon = d.mimeType === "application/pdf" ? FileText : d.mimeType.startsWith("image/") ? FileImage : FileType;
+                    const tone = d.mimeType === "application/pdf" ? "text-red-600" : d.mimeType.startsWith("image/") ? "text-emerald-600" : "text-blue-600";
+                    return (
+                      <TableRow key={d.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Icon className={`size-5 shrink-0 ${tone}`} aria-hidden />
+                            <span className="font-medium">{d.fileName}</span>
+                            {d.id === cv?.id && <StatusBadge name="Latest CV" kind="HIRED" />}
+                          </div>
+                        </TableCell>
+                        <TableCell>{fmtSize(d.sizeBytes)}</TableCell>
+                        <TableCell><Badge variant="outline">{DOC_LABEL[d.type]}</Badge></TableCell>
+                        <TableCell>{d.addedBy.name}</TableCell>
+                        <TableCell>{fmtDateTime(d.createdAt, tz)}</TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+                            <LinkButton variant="outline" size="sm" href={`/api/files/${d.id}?download=1`} prefetch={false} aria-label={`Download ${d.fileName}`}>
+                              <Download /> Download
+                            </LinkButton>
+                            {canWrite && (
+                              <ConfirmDelete
+                                title={`Remove ${d.fileName}?`}
+                                description="The file is deleted from this profile and from storage. This cannot be undone."
+                                action={removeDocument}
+                                fields={{ id: d.id }}
+                              />
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {c.documents.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No documents yet.</TableCell></TableRow>}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="remarks">
           <Card aria-labelledby="rem-h">
-            <CardHeader><CardTitle id="rem-h">Remarks</CardTitle></CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle id="rem-h">Remarks</CardTitle>
+              {canWrite && <AddRemarkDialog candidateId={c.id} />}
+            </CardHeader>
             <CardContent>
-              <RemarkForm candidateId={c.id} />
-              <ul className="mt-4 space-y-3">
-                {remarks.map((r) => (
-                  <li key={r.id} className={`rounded-lg border p-3 text-sm ${r.hidden ? "border-dashed bg-muted text-muted-foreground" : ""}`}>
-                    <p className="text-xs text-muted-foreground">
-                      {r.type.charAt(0) + r.type.slice(1).toLowerCase()} · {r.author.name} · {fmtDateTime(r.createdAt, tz)}{r.hidden ? " · hidden by admin" : ""}
-                    </p>
-                    <p className="whitespace-pre-wrap">{r.body}</p>
-                    {isAdmin && (
-                      <form action={setRemarkHidden} className="mt-2">
-                        <input type="hidden" name="id" value={r.id} /><input type="hidden" name="hidden" value={String(!r.hidden)} />
-                        <Button type="submit" variant="outline" size="sm">{r.hidden ? "Unhide" : "Hide"}</Button>
-                      </form>
-                    )}
-                  </li>
-                ))}
-                {remarks.length === 0 && <li className="text-sm text-muted-foreground">No remarks yet.</li>}
-              </ul>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Remark</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Added by</TableHead>
+                    <TableHead>Added at</TableHead>
+                    {isAdmin && <TableHead><span className="sr-only">Actions</span></TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {remarks.map((r) => (
+                    <TableRow key={r.id} className={r.hidden ? "text-muted-foreground" : ""}>
+                      <TableCell className="max-w-md whitespace-pre-wrap break-words">
+                        {r.body}
+                        {r.hidden && <Badge variant="outline" className="ml-2">Removed</Badge>}
+                      </TableCell>
+                      <TableCell><Badge variant="outline">{r.type.charAt(0) + r.type.slice(1).toLowerCase()}</Badge></TableCell>
+                      <TableCell>{r.author.name}</TableCell>
+                      <TableCell>{fmtDateTime(r.createdAt, tz)}</TableCell>
+                      {isAdmin && (
+                        <TableCell>
+                          <div className="flex justify-end">
+                            {r.hidden ? (
+                              <form action={setRemarkHidden}>
+                                <input type="hidden" name="id" value={r.id} /><input type="hidden" name="hidden" value="false" />
+                                <Button type="submit" variant="outline" size="sm">Restore</Button>
+                              </form>
+                            ) : (
+                              <ConfirmDelete
+                                title="Remove this remark?"
+                                description="It disappears from the profile for everyone except admins, who can restore it. The change is kept in the audit log."
+                                action={removeRemark}
+                                fields={{ id: r.id }}
+                              />
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                  {remarks.length === 0 && <TableRow><TableCell colSpan={isAdmin ? 5 : 4} className="text-muted-foreground">No remarks yet.</TableCell></TableRow>}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </TabsContent>

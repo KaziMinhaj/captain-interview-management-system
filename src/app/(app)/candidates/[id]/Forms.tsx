@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { ActionForm, type ActionState } from "@/components/ActionForm";
+import { useActionState, useState, useTransition } from "react";
+import type { ActionState } from "@/components/ActionForm";
 import { FormError, FormNotice } from "@/components/AuthCard";
 import { SelectField } from "@/components/fields";
 import { FileUploader } from "@/components/FileUploader";
@@ -10,27 +10,31 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { addDocuments, addRemark } from "./actions";
 
-export function RemarkForm({ candidateId }: { candidateId: string }) {
+export function RemarkForm({ candidateId, onDone }: { candidateId: string; onDone?: () => void }) {
+  const [state, action, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const r = await addRemark(prev, fd);
+    if (r?.ok) onDone?.();
+    return r;
+  }, undefined);
   return (
-    <ActionForm action={addRemark} className="space-y-3">
+    <form action={action} className="space-y-3">
       <input type="hidden" name="candidateId" value={candidateId} />
-      <div className="flex flex-wrap gap-3">
-        <div className="w-36 space-y-1.5">
-          <Label htmlFor="rm-type">Type</Label>
-          <SelectField id="rm-type" name="type" defaultValue="NOTE" options={[{ value: "NOTE", label: "Note" }, { value: "CALL", label: "Call" }, { value: "INTERVIEW", label: "Interview" }]} />
-        </div>
-        <div className="min-w-60 flex-1 space-y-1.5">
-          <Label htmlFor="rm-body">Remark</Label>
-          <Textarea id="rm-body" name="body" rows={2} required />
-        </div>
+      <FormError message={state?.error} />
+      <div className="w-40 space-y-1.5">
+        <Label htmlFor="rm-type">Type</Label>
+        <SelectField id="rm-type" name="type" defaultValue="NOTE" options={[{ value: "NOTE", label: "Note" }, { value: "CALL", label: "Call" }, { value: "INTERVIEW", label: "Interview" }]} />
       </div>
-      <p className="text-xs text-muted-foreground">Remarks cannot be edited or deleted. Add a new remark to correct one.</p>
-      <Button type="submit">Add remark</Button>
-    </ActionForm>
+      <div className="space-y-1.5">
+        <Label htmlFor="rm-body">Remark</Label>
+        <Textarea id="rm-body" name="body" rows={4} required />
+      </div>
+      <p className="text-xs text-muted-foreground">Remarks cannot be edited. Add a new remark to correct one.</p>
+      <div className="flex justify-end"><Button type="submit" disabled={pending}>{pending ? "Adding..." : "Add remark"}</Button></div>
+    </form>
   );
 }
 
-export function DocumentForm(props: { candidateId: string; storageMode: "blob" | "local" }) {
+export function DocumentForm(props: { candidateId: string; storageMode: "blob" | "local"; onDone?: () => void }) {
   const [type, setType] = useState("CV");
   const [msg, setMsg] = useState<ActionState>();
   const [pending, start] = useTransition();
@@ -40,7 +44,9 @@ export function DocumentForm(props: { candidateId: string; storageMode: "blob" |
       const fd = new FormData();
       fd.set("candidateId", props.candidateId);
       fd.set("files", JSON.stringify(items.map((i) => ({ key: i.key, name: i.name, type }))));
-      setMsg(await addDocuments(undefined, fd));
+      const r = await addDocuments(undefined, fd);
+      setMsg(r);
+      if (r?.ok) props.onDone?.();
     });
   return (
     <div className="space-y-3">

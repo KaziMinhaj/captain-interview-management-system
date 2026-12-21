@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { createReadStream, createWriteStream } from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { get } from "@vercel/blob";
+import { del, get } from "@vercel/blob";
 import { MAX_FILE_BYTES } from "@/lib/files";
 
 /**
@@ -59,6 +59,15 @@ export async function openFile(key: string): Promise<StoredFile | null> {
   } catch {
     return null;
   }
+}
+
+/** Deletes a stored file. A file that is already gone is not an error. */
+export async function deleteFile(key: string): Promise<void> {
+  if (storageMode() === "blob") {
+    await del(key);
+    return;
+  }
+  await fs.rm(/*turbopackIgnore: true*/ localPath(key), { force: true });
 }
 
 /** First `n` bytes of a stored file (used for content-type sniffing). */
