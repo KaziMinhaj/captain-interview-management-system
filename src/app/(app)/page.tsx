@@ -53,7 +53,6 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       </Link>
     );
   };
-  const totalAll = counts.reduce((n, c) => n + c.n, 0);
   const opt = (rows: { id: string; name?: string; title?: string }[]) => [{ value: "", label: "All" }, ...rows.map((r) => ({ value: r.id, label: (r.name ?? r.title) as string }))];
 
   return (
@@ -61,7 +60,6 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Candidates</h1>
         <div className="flex gap-2">
-          {can(user, "candidate.export") && <Button variant="outline" nativeButton={false} render={<a href={`/api/candidates/export?${qs(p, { page: 1 })}`} />}>Export CSV</Button>}
           {can(user, "candidate.create") && <AddCandidate />}
         </div>
       </div>
@@ -77,7 +75,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       )}
 
       <nav aria-label="Status" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[{ status: "", label: "All candidates", n: totalAll }, ...counts.map((c) => ({ status: c.status, label: c.status, n: c.n }))].map((c) => (
+        {counts.filter((c) => c.status !== "Hired").map((c) => ({ status: c.status, label: c.status, n: c.n })).map((c) => (
           <Link key={c.status || "all"} href={`/?${qs(p, { status: c.status, page: 1 })}`} aria-current={p.status === c.status ? "true" : undefined}>
             <Card className={`h-full bg-gradient-to-t from-primary/5 to-card shadow-xs transition-colors hover:border-primary/50 ${p.status === c.status ? "border-primary" : ""}`}>
               <CardHeader>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Clock, History, ListChecks, ShieldCheck, Tags, UserPlus, Users, Briefcase, UsersRound } from "lucide-react";
+import { ClipboardList, Clock, History, ListChecks, ShieldCheck, Tags, Users, Briefcase, UsersRound } from "lucide-react";
 import { NavUser } from "@/components/NavUser";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader,
@@ -43,12 +43,11 @@ export function AppSidebar({ name, email, show, signOut }: Props) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {(show.candidates || show.add || show.waiting || show.jobs) && (
+        {(show.candidates || show.waiting || show.jobs) && (
           <SidebarGroup>
             <SidebarGroupLabel>Recruiting</SidebarGroupLabel>
             <SidebarMenu>
               {show.candidates && <Item pathname={pathname} href="/" label="Candidates" icon={UsersRound} />}
-              {show.add && <Item pathname={pathname} href="/candidates/new" label="Add candidate" icon={UserPlus} />}
               {show.waiting && <Item pathname={pathname} href="/waiting" label="Waiting list" icon={Clock} />}
               {show.jobs && <Item pathname={pathname} href="/jobs" label="Positions" icon={Briefcase} />}
             </SidebarMenu>

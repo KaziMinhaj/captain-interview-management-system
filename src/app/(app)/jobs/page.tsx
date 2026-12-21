@@ -38,8 +38,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         {can(user, "job.create") && <AddJobDialog managers={managers.map((m) => ({ value: m.id, label: m.name }))} statusOptions={statusOptions} typeOptions={typeOptions} />}
       </div>
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
-        <LinkButton variant="outline" size="sm" href="/jobs">All</LinkButton>
-        {STATUSES.map((s) => <LinkButton key={s} variant="outline" size="sm" href={`/jobs?status=${s}`}>{label(s)}</LinkButton>)}
+        <LinkButton variant={status ? "outline" : "default"} size="sm" href="/jobs">All</LinkButton>
+        {STATUSES.map((s) => <LinkButton key={s} variant={status === s ? "default" : "outline"} size="sm" href={`/jobs?status=${s}`}>{label(s)}</LinkButton>)}
       </nav>
       <Card aria-label="Positions">
         <CardContent>
