@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { setRemarkHidden } from "./actions";
 import { EditDetailsDialog } from "./EditDetailsDialog";
@@ -153,35 +154,46 @@ export default async function CandidateProfile({ params, searchParams }: { param
         </CardContent>
       </Card>
 
-      <Card aria-labelledby="app-h">
-        <CardHeader><CardTitle id="app-h">Applications</CardTitle></CardHeader>
-        <CardContent>
-          <ul className="space-y-3">
-            {c.applications.map((a) => {
-              return (
-                <li key={a.id} className="rounded-lg border p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-medium">{a.job.title}</p>
-                    <StatusBadge name={a.stage.name} kind={a.stage.kind} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Applied {fmtDate(a.applyDate)}{a.source ? ` via ${a.source.name}` : ""}
-                    {a.rejectionReason ? ` · Reason: ${a.rejectionReason.name}` : ""}
-                    {a.joiningDate ? ` · Joining ${fmtDate(a.joiningDate)}` : ""}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </CardContent>
-      </Card>
-
-      <Tabs defaultValue="documents">
+      <Tabs defaultValue="applications">
         <TabsList>
+          <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>
           <TabsTrigger value="documents">Documents ({c.documents.length})</TabsTrigger>
           <TabsTrigger value="remarks">Remarks ({remarks.length})</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="applications">
+          <Card aria-labelledby="app-h">
+            <CardHeader><CardTitle id="app-h">Applications</CardTitle></CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Position</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Applied</TableHead>
+                    <TableHead>Source</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead>Joining</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {c.applications.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell className="font-medium">{a.job.title}</TableCell>
+                      <TableCell><StatusBadge name={a.stage.name} kind={a.stage.kind} /></TableCell>
+                      <TableCell>{fmtDate(a.applyDate)}</TableCell>
+                      <TableCell>{a.source?.name ?? "-"}</TableCell>
+                      <TableCell>{a.rejectionReason?.name ?? "-"}</TableCell>
+                      <TableCell>{a.joiningDate ? fmtDate(a.joiningDate) : "-"}</TableCell>
+                    </TableRow>
+                  ))}
+                  {c.applications.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No applications yet.</TableCell></TableRow>}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="documents">
           <Card aria-labelledby="doc-h">
