@@ -16,7 +16,7 @@ export function AddDocumentDialog({ candidateId, storageMode }: { candidateId: s
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add document</DialogTitle>
-          <DialogDescription>Choose the type, then the files. They are saved to the profile as soon as they upload. A newer CV never replaces an older one.</DialogDescription>
+          <DialogDescription>Choose the type, then the files. They are saved to the profile as soon as they upload. The CV has its own upload button.</DialogDescription>
         </DialogHeader>
         {open && <DocumentForm candidateId={candidateId} storageMode={storageMode} onDone={() => setOpen(false)} />}
       </DialogContent>

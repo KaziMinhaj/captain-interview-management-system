@@ -12,12 +12,12 @@ import { LinkButton } from "@/components/LinkButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { removeDocument, removeRemark, setRemarkHidden } from "./actions";
+import { removeDocument, removeRemark } from "./actions";
 import { AddRemarkDialog } from "./AddRemarkDialog";
+import { UploadCvDialog } from "./UploadCvDialog";
 import { AddDocumentDialog } from "./AddDocumentDialog";
 import { EditDetailsDialog } from "./EditDetailsDialog";
 import { UpdateStatusDialog } from "./UpdateStatusDialog";
@@ -58,7 +58,7 @@ export default async function CandidateProfile({ params, searchParams }: { param
   const tz = user.timeZone;
   const canWrite = can(user, "candidate.edit");
   const isAdmin = can(user, "remark.hide");
-  const remarks = c.remarks.filter((r) => isAdmin || !r.hidden);
+  const remarks = c.remarks.filter((r) => !r.hidden);
   const mode = storageMode();
 
   type Event = { at: Date; text: string; detail?: string | null };
@@ -132,7 +132,11 @@ export default async function CandidateProfile({ params, searchParams }: { param
               <div><div className="font-medium">{c.noticePeriod || "-"}</div><div className="text-xs text-muted-foreground">Notice period</div></div>
             </div>
             <div className="grid w-full gap-2">
-              {cv && <LinkButton href={`/api/files/${cv.id}?download=1`} prefetch={false} className="w-full">Download latest CV</LinkButton>}
+              {cv ? (
+                <LinkButton href={`/api/files/${cv.id}?download=1`} prefetch={false} className="w-full">Download CV</LinkButton>
+              ) : (
+                canWrite && <UploadCvDialog candidateId={c.id} storageMode={mode} />
+              )}
               {statusApps.length > 0 && (
                 <UpdateStatusDialog candidateId={c.id} apps={statusApps} reasons={reasons} />
               )}
@@ -225,7 +229,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
                           <div className="flex items-center gap-2">
                             <Icon className={`size-5 shrink-0 ${tone}`} aria-hidden />
                             <span className="font-medium">{d.fileName}</span>
-                            {d.id === cv?.id && <StatusBadge name="Latest CV" kind="HIRED" />}
                           </div>
                         </TableCell>
                         <TableCell>{fmtSize(d.sizeBytes)}</TableCell>
@@ -276,10 +279,9 @@ export default async function CandidateProfile({ params, searchParams }: { param
                 </TableHeader>
                 <TableBody>
                   {remarks.map((r) => (
-                    <TableRow key={r.id} className={r.hidden ? "text-muted-foreground" : ""}>
+                    <TableRow key={r.id}>
                       <TableCell className="max-w-md whitespace-pre-wrap break-words">
                         {r.body}
-                        {r.hidden && <Badge variant="outline" className="ml-2">Removed</Badge>}
                       </TableCell>
                       <TableCell><Badge variant="outline">{r.type.charAt(0) + r.type.slice(1).toLowerCase()}</Badge></TableCell>
                       <TableCell>{r.author.name}</TableCell>
@@ -287,19 +289,12 @@ export default async function CandidateProfile({ params, searchParams }: { param
                       {isAdmin && (
                         <TableCell>
                           <div className="flex justify-end">
-                            {r.hidden ? (
-                              <form action={setRemarkHidden}>
-                                <input type="hidden" name="id" value={r.id} /><input type="hidden" name="hidden" value="false" />
-                                <Button type="submit" variant="outline" size="sm">Restore</Button>
-                              </form>
-                            ) : (
-                              <ConfirmDelete
-                                title="Remove this remark?"
-                                description="It disappears from the profile for everyone except admins, who can restore it. The change is kept in the audit log."
-                                action={removeRemark}
-                                fields={{ id: r.id }}
-                              />
-                            )}
+                            <ConfirmDelete
+                              title="Remove this remark?"
+                              description="It is removed from the profile. The removal is kept in the audit log."
+                              action={removeRemark}
+                              fields={{ id: r.id }}
+                            />
                           </div>
                         </TableCell>
                       )}

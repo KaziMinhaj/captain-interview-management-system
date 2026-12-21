@@ -9,7 +9,7 @@ import { assertCan } from "@/lib/authz";
 import { requireCan } from "@/lib/session";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
 import { createApplication, defaultTemplate, findDuplicates, UserError, type DuplicateMatch } from "@/lib/candidates";
-import { parseUploadedItems, verifyUploads } from "@/lib/documents";
+import { assertSingleCv, parseUploadedItems, verifyUploads } from "@/lib/documents";
 
 export type IntakeState =
   | { error?: string; duplicates?: DuplicateMatch[]; values?: Record<string, string>; saved?: string }
@@ -59,6 +59,11 @@ export async function createCandidate(_prev: IntakeState, form: FormData): Promi
   } catch (e) {
     return fail((e as Error).message);
   }
+  try {
+    assertSingleCv(docs, 0);
+  } catch (e) {
+    return fail((e as Error).message);
+  }
 
   // FR-CVI-4: one person keeps one profile. Ask before creating a second one.
   if (!d.resolution) {
@@ -88,6 +93,7 @@ export async function createCandidate(_prev: IntakeState, form: FormData): Promi
         const existing = await tx.candidate.findUnique({ where: { id: attachId } });
         if (!existing) throw new UserError("The existing profile was not found.");
         id = existing.id;
+        assertSingleCv(docs, await tx.document.count({ where: { candidateId: id, type: "CV" } }));
         await tx.candidate.update({
           where: { id },
           data: {

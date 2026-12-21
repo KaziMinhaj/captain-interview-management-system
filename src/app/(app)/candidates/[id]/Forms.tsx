@@ -34,8 +34,8 @@ export function RemarkForm({ candidateId, onDone }: { candidateId: string; onDon
   );
 }
 
-export function DocumentForm(props: { candidateId: string; storageMode: "blob" | "local"; onDone?: () => void }) {
-  const [type, setType] = useState("CV");
+export function DocumentForm(props: { candidateId: string; storageMode: "blob" | "local"; onDone?: () => void; fixedType?: string }) {
+  const [type, setType] = useState(props.fixedType ?? "CERTIFICATE");
   const [msg, setMsg] = useState<ActionState>();
   const [pending, start] = useTransition();
   // Files are saved to the profile as soon as they finish uploading; no extra button.
@@ -52,23 +52,24 @@ export function DocumentForm(props: { candidateId: string; storageMode: "blob" |
     <div className="space-y-3">
       <FormError message={msg?.error} />
       {msg?.ok && <FormNotice>{msg.ok}</FormNotice>}
-      <div className="max-w-xs space-y-1.5">
-        <Label htmlFor="doc-type">Document type</Label>
-        <SelectField
-          id="doc-type"
-          name="docType"
-          defaultValue="CV"
-          onValueChange={setType}
-          options={[
-            { value: "CV", label: "CV" },
-            { value: "CERTIFICATE", label: "Certificate" },
-            { value: "ID_COPY", label: "ID copy" },
-            { value: "OFFER_LETTER", label: "Offer letter" },
-            { value: "OTHER", label: "Other" },
-          ]}
-        />
-      </div>
-      <FileUploader mode={props.storageMode} onComplete={save} />
+      {!props.fixedType && (
+        <div className="max-w-xs space-y-1.5">
+          <Label htmlFor="doc-type">Document type</Label>
+          <SelectField
+            id="doc-type"
+            name="docType"
+            defaultValue="CERTIFICATE"
+            onValueChange={setType}
+            options={[
+              { value: "CERTIFICATE", label: "Certificate" },
+              { value: "ID_COPY", label: "ID copy" },
+              { value: "OFFER_LETTER", label: "Offer letter" },
+              { value: "OTHER", label: "Other" },
+            ]}
+          />
+        </div>
+      )}
+      <FileUploader mode={props.storageMode} onComplete={save} multiple={!props.fixedType} />
       {pending && <p role="status" className="text-sm text-muted-foreground">Adding to profile...</p>}
     </div>
   );

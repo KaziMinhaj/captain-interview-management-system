@@ -22,7 +22,7 @@ const DOC_TYPES = [
  * Uploads files as soon as they are chosen and exposes them to the surrounding form
  * as a JSON hidden field named `files`. On a phone, "Take photo" opens the camera (FR-CVI-6).
  */
-export function FileUploader({ mode, initial = [], onComplete }: { mode: "blob" | "local"; initial?: Item[]; onComplete?: (items: Item[]) => void }) {
+export function FileUploader({ mode, initial = [], onComplete, multiple = true }: { mode: "blob" | "local"; initial?: Item[]; onComplete?: (items: Item[]) => void; multiple?: boolean }) {
   const [items, setItems] = useState<Item[]>(initial);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -68,9 +68,9 @@ export function FileUploader({ mode, initial = [], onComplete }: { mode: "blob" 
       <input type="hidden" name="uploading" value={busy > 0 ? "1" : ""} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-          <FileUpIcon /> Choose files
+          <FileUpIcon /> {multiple ? "Choose files" : "Choose file"}
         </Button>
-        <input ref={input} type="file" multiple accept={ACCEPT_ATTR} className="sr-only" aria-label="Choose files" tabIndex={-1} onChange={(e) => addFiles(e.target.files)} />
+        <input ref={input} type="file" multiple={multiple} accept={ACCEPT_ATTR} className="sr-only" aria-label="Choose files" tabIndex={-1} onChange={(e) => addFiles(e.target.files)} />
         <Button type="button" variant="outline" className="sm:hidden" onClick={() => camera.current?.click()}>
           <CameraIcon /> Take photo
         </Button>

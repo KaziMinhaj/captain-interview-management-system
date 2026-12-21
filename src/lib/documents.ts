@@ -3,6 +3,13 @@ import type { DocumentType } from "@/generated/prisma/enums";
 import { MAX_FILE_BYTES, extensionOf, matchesSignature, mimeForName, safeFileName } from "@/lib/files";
 import { openFile, readAll, readHead } from "@/lib/storage";
 
+/** A profile has one and only one CV. Throws a message the user can act on. */
+export function assertSingleCv(docs: { type: DocumentType }[], existingCvs: number) {
+  const incoming = docs.filter((d) => d.type === "CV").length;
+  if (incoming > 1) throw new Error("A profile can have only one CV. Set the other files to a different type.");
+  if (incoming === 1 && existingCvs > 0) throw new Error("This profile already has a CV. Remove it first to upload a new one.");
+}
+
 export type UploadedItem = { key: string; name: string; type: DocumentType };
 
 export type VerifiedDocument = {

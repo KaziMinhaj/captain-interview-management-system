@@ -9,7 +9,7 @@ import { canViewCandidate } from "@/lib/access";
 import { requireUser } from "@/lib/session";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
 import { moveApplication, UserError } from "@/lib/candidates";
-import { parseUploadedItems, verifyUploads } from "@/lib/documents";
+import { assertSingleCv, parseUploadedItems, verifyUploads } from "@/lib/documents";
 import { deleteFile } from "@/lib/storage";
 import type { ActionState } from "@/components/ActionForm";
 
@@ -133,19 +133,6 @@ export async function addRemark(_p: ActionState, form: FormData): Promise<Action
   });
 }
 
-export async function setRemarkHidden(form: FormData) {
-  const user = await requireUser();
-  if (!can(user, "remark.hide")) return;
-  const id = String(form.get("id"));
-  const hidden = form.get("hidden") === "true";
-  const r = await db.remark.update({
-    where: { id },
-    data: { hidden, hiddenById: hidden ? user.id : null, hiddenAt: hidden ? new Date() : null },
-  });
-  await audit({ actorId: user.id, action: hidden ? "remark.hidden" : "remark.unhidden", targetType: "Remark", targetId: id });
-  revalidatePath(`/candidates/${r.candidateId}`);
-}
-
 export async function removeDocument(_p: { error?: string } | undefined, form: FormData): Promise<{ error?: string } | undefined> {
   const user = await requireUser();
   const id = String(form.get("id"));
@@ -177,6 +164,7 @@ export async function addDocuments(_p: ActionState, form: FormData): Promise<Act
     if (form.get("uploading")) throw new UserError("Wait for the file upload to finish.");
     const docs = await verifyUploads(parseUploadedItems(form.get("files")));
     if (docs.length === 0) throw new UserError("Choose at least one file.");
+    try { assertSingleCv(docs, await db.document.count({ where: { candidateId, type: "CV" } })); } catch (e) { throw new UserError((e as Error).message); }
     const applicationId = String(form.get("applicationId") || "") || null;
     await db.document.createMany({ data: docs.map((x) => ({ ...x, candidateId, applicationId, addedById: user.id })) });
     await audit({ actorId: user.id, action: "document.added", targetType: "Candidate", targetId: candidateId, meta: { count: docs.length } });
