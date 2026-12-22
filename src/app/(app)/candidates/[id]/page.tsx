@@ -110,6 +110,8 @@ export default async function CandidateProfile({ params, searchParams }: { param
   const inStatusSince = latest ? (enteredAt[latest.stageId] ?? latest.applyDate) : null;
   const years = c.yearsExperience?.toString();
   const hasPersonal = !!(c.phone || c.email || c.currentEmployer || c.expectedSalary || c.linkedinUrl || c.portfolioUrl || c.paperLocation);
+  const showApplications = c.applications.length > 1;
+  const recent = timeline.slice(0, 3);
   const hasEducation = !!(c.education || years);
 
   return (
@@ -161,6 +163,8 @@ export default async function CandidateProfile({ params, searchParams }: { param
                 {fact("Source", latest.source?.name ?? c.source?.name)}
                 {fact("Years experience", years)}
                 {fact("Notice period", c.noticePeriod)}
+                {fact("Reason", latest.rejectionReason?.name)}
+                {fact("Joining date", latest.joiningDate ? fmtDate(latest.joiningDate) : null)}
               </div>
               <StatusStepper
                 statuses={latest.job.pipelineTemplate.stages.map((x) => ({ id: x.id, name: x.name, kind: x.kind }))}
@@ -178,11 +182,11 @@ export default async function CandidateProfile({ params, searchParams }: { param
         <TabsList>
           <TabsTrigger value="remarks">Remarks ({remarks.length})</TabsTrigger>
           <TabsTrigger value="documents">Documents ({c.documents.length})</TabsTrigger>
-          <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          {showApplications && <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>}
+          <TabsTrigger value="timeline">Timeline ({timeline.length})</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="applications">
+        {showApplications && <TabsContent value="applications">
           <Card aria-labelledby="app-h">
             <CardHeader><CardTitle id="app-h">Applications</CardTitle></CardHeader>
             <CardContent>
@@ -213,7 +217,7 @@ export default async function CandidateProfile({ params, searchParams }: { param
               </Table>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent>}
 
         <TabsContent value="documents">
           <Card aria-labelledby="doc-h">
@@ -342,6 +346,19 @@ export default async function CandidateProfile({ params, searchParams }: { param
       </Tabs>
 
         <aside className="space-y-4">
+          <Card>
+            <CardHeader><CardTitle className="text-sm">Latest activity</CardTitle></CardHeader>
+            <CardContent>
+              <ol className="space-y-3">
+                {recent.map((e, i) => (
+                  <li key={i} className="text-sm">
+                    <p className="text-xs text-muted-foreground">{fmtDateTime(e.at, tz)}</p>
+                    <p className="break-words">{e.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
           {hasPersonal && (
             <Card>
               <CardHeader><CardTitle className="text-sm">Personal information</CardTitle></CardHeader>
