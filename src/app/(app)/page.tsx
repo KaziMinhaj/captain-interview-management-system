@@ -74,7 +74,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
 
       <Card>
         <CardContent>
-          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Filters">
+          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-8" aria-label="Filters">
             <div className="space-y-1.5 lg:col-span-2">
               <Label htmlFor="q">Search name, phone, email or CV text</Label>
               <Input id="q" name="q" defaultValue={p.q} />
@@ -91,7 +91,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
               <Label htmlFor="tag">Tag</Label>
               <SelectField id="tag" name="tag" options={opt(tags)} defaultValue={p.tag} placeholder="All" />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
               <Label htmlFor="range">Applied between</Label>
               <DateRangePicker id="range" fromName="from" toName="to" defaultFrom={p.from} defaultTo={p.to} placeholder="Any date" />
             </div>
