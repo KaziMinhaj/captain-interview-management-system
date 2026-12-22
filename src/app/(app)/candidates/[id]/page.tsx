@@ -7,6 +7,7 @@ import { canViewCandidate } from "@/lib/access";
 import { requireUser } from "@/lib/session";
 import { daysSince, fmtDate, fmtDateTime, fmtSize, safeBack } from "@/lib/format";
 import { storageMode } from "@/lib/storage";
+import { CopyButton } from "@/components/CopyButton";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { LinkButton } from "@/components/LinkButton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -16,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { removeDocument, removeRemark } from "./actions";
-import { RemarkForm } from "./Forms";
+import { AddRemarkDialog } from "./AddRemarkDialog";
 import { AddDocumentDialog } from "./AddDocumentDialog";
 import { ProfileMenu } from "./ProfileMenu";
 
@@ -143,8 +144,8 @@ export default async function CandidateProfile({ params, searchParams }: { param
 
             <TabsContent value="profile" className="p-6">
               <dl>
-                {detail("Email address", c.email && <a className="text-primary hover:underline" href={`mailto:${c.email}`}>{c.email}</a>)}
-                {detail("Phone number", c.phone && <a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>)}
+                {detail("Email address", c.email && <span className="inline-flex items-center gap-1"><a className="text-primary hover:underline" href={`mailto:${c.email}`}>{c.email}</a><CopyButton value={c.email} label="email" /></span>)}
+                {detail("Phone number", c.phone && <span className="inline-flex items-center gap-1"><a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a><CopyButton value={c.phone} label="phone number" /></span>)}
                 {detail(
                   "CV / Resume",
                   cv && <>{cv.fileName} <span className="text-muted-foreground">({fmtSize(cv.sizeBytes)})</span></>,
@@ -188,7 +189,7 @@ export default async function CandidateProfile({ params, searchParams }: { param
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Document</TableHead>
+                    <TableHead className="w-64">Document</TableHead>
                     <TableHead>Size</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Added by</TableHead>
@@ -202,10 +203,10 @@ export default async function CandidateProfile({ params, searchParams }: { param
                     const tone = d.mimeType === "application/pdf" ? "text-red-600" : d.mimeType.startsWith("image/") ? "text-emerald-600" : "text-blue-600";
                     return (
                       <TableRow key={d.id}>
-                        <TableCell>
+                        <TableCell className="w-64 max-w-64">
                           <div className="flex items-center gap-2">
                             <Icon className={`size-5 shrink-0 ${tone}`} aria-hidden />
-                            <span className="font-medium">{d.fileName}</span>
+                            <span className="truncate font-medium" title={d.fileName}>{d.fileName}</span>
                           </div>
                         </TableCell>
                         <TableCell>{fmtSize(d.sizeBytes)}</TableCell>
@@ -236,11 +237,10 @@ export default async function CandidateProfile({ params, searchParams }: { param
             </TabsContent>
 
             <TabsContent value="remarks" className="space-y-4 p-6">
-              {canWrite && (
-                <div className="rounded-lg border p-4">
-                  <RemarkForm candidateId={c.id} />
-                </div>
-              )}
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-medium">Remarks</h2>
+                {canWrite && <AddRemarkDialog candidateId={c.id} />}
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
