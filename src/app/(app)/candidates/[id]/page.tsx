@@ -17,11 +17,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { removeDocument, removeRemark } from "./actions";
 import { RemarkForm } from "./Forms";
-import { StatusStepper } from "./StatusStepper";
-import { UploadCvDialog } from "./UploadCvDialog";
 import { AddDocumentDialog } from "./AddDocumentDialog";
-import { EditDetailsDialog } from "./EditDetailsDialog";
-import { UpdateStatusDialog } from "./UpdateStatusDialog";
+import { ProfileMenu } from "./ProfileMenu";
 
 const DOC_LABEL: Record<string, string> = { CV: "CV", CERTIFICATE: "Certificate", ID_COPY: "ID copy", OFFER_LETTER: "Offer letter", OTHER: "Other" };
 
@@ -88,108 +85,88 @@ export default async function CandidateProfile({ params, searchParams }: { param
     }));
   const cv = c.documents.find((d) => d.type === "CV");
   const initials = c.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
-  const row = (label: string, value: ReactNode) =>
+  const na = <span className="text-muted-foreground">N/A</span>;
+  const detail = (label: string, value: ReactNode, action?: ReactNode) => (
+    <div className="grid grid-cols-[10rem_minmax(0,1fr)_auto] items-center gap-3 border-b py-3 text-sm last:border-b-0">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{value || na}</dd>
+      <div>{action}</div>
+    </div>
+  );
+  const info = (label: string, value: ReactNode) =>
     value ? (
-      <div className="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-b-0">
+      <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
         <dt className="shrink-0 text-muted-foreground">{label}</dt>
-        <dd className="min-w-0 break-words text-right">{value}</dd>
+        <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
       </div>
     ) : null;
   const link = (url: string | null) => (url ? <a className="text-primary hover:underline" href={url} target="_blank" rel="noreferrer">{url.replace(/^https?:\/\//, "")}</a> : null);
-  const fact = (label: string, value: ReactNode) =>
-    value ? (
-      <div>
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="text-sm font-medium">{value}</div>
-      </div>
-    ) : null;
   const enteredAt: Record<string, Date> = {};
   for (const sc of latest?.stageChanges ?? []) {
     if (!enteredAt[sc.toStageId] || sc.createdAt > enteredAt[sc.toStageId]) enteredAt[sc.toStageId] = sc.createdAt;
   }
   const inStatusSince = latest ? (enteredAt[latest.stageId] ?? latest.applyDate) : null;
   const years = c.yearsExperience?.toString();
-  const hasPersonal = !!(c.phone || c.email || c.currentEmployer || c.expectedSalary || c.linkedinUrl || c.portfolioUrl || c.paperLocation);
   const showApplications = c.applications.length > 1;
-  const recent = timeline.slice(0, 3);
-  const hasEducation = !!(c.education || years);
 
   return (
     <div className="space-y-4">
       <LinkButton href={back} variant="link" size="sm" className="-ml-2">← Back to Candidates</LinkButton>
 
-      <Card>
-        <CardContent className="space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Card className="gap-0 py-0">
+          <div className="flex items-center justify-between gap-4 p-6">
             <div className="flex min-w-0 items-center gap-4">
               <Avatar className="size-16"><AvatarFallback className="text-xl">{initials}</AvatarFallback></Avatar>
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl font-semibold">{c.name}</h1>
-                  {latest && <StatusBadge name={latest.stage.name} kind={latest.stage.kind} />}
-                  {c.doNotRehire && <Badge variant="destructive">Do not rehire</Badge>}
-                </div>
-                {(c.currentEmployer || c.education) && (
-                  <p className="text-sm text-muted-foreground">{[c.currentEmployer, c.education].filter(Boolean).join(" \u00b7 ")}</p>
-                )}
-              </div>
+              <h1 className="min-w-0 truncate text-xl font-semibold">{c.name}</h1>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {cv ? (
-                <LinkButton href={`/api/files/${cv.id}?download=1`} prefetch={false}><Download /> Download CV</LinkButton>
-              ) : (
-                canWrite && <UploadCvDialog candidateId={c.id} storageMode={mode} />
-              )}
-              {statusApps.length > 0 && <UpdateStatusDialog candidateId={c.id} apps={statusApps} reasons={reasons} />}
-              {canWrite && (
-                <EditDetailsDialog
-                  sources={sources.map((x) => ({ value: x.id, label: x.name }))}
-                  candidate={{
-                    id: c.id, name: c.name, phone: c.phone ?? "", email: c.email ?? "", currentEmployer: c.currentEmployer ?? "",
-                    yearsExperience: c.yearsExperience?.toString() ?? "", education: c.education ?? "", expectedSalary: c.expectedSalary?.toString() ?? "",
-                    noticePeriod: c.noticePeriod ?? "", paperLocation: c.paperLocation ?? "", linkedinUrl: c.linkedinUrl ?? "",
-                    portfolioUrl: c.portfolioUrl ?? "", sourceId: c.sourceId ?? "", doNotRehire: c.doNotRehire,
-                  }}
-                />
-              )}
-            </div>
+            <ProfileMenu
+              candidateId={c.id}
+              cvId={cv?.id ?? null}
+              canUploadCv={canWrite}
+              storageMode={mode}
+              status={statusApps.length > 0 ? { apps: statusApps, reasons } : null}
+              edit={canWrite ? {
+                sources: sources.map((x) => ({ value: x.id, label: x.name })),
+                candidate: {
+                  id: c.id, name: c.name, phone: c.phone ?? "", email: c.email ?? "", currentEmployer: c.currentEmployer ?? "",
+                  yearsExperience: c.yearsExperience?.toString() ?? "", education: c.education ?? "", expectedSalary: c.expectedSalary?.toString() ?? "",
+                  noticePeriod: c.noticePeriod ?? "", paperLocation: c.paperLocation ?? "", linkedinUrl: c.linkedinUrl ?? "",
+                  portfolioUrl: c.portfolioUrl ?? "", sourceId: c.sourceId ?? "", doNotRehire: c.doNotRehire,
+                },
+              } : null}
+            />
           </div>
 
-          {latest && (
-            <>
-              <div className="flex flex-wrap gap-x-10 gap-y-3">
-                {fact("Applied on", fmtDate(latest.applyDate))}
-                {fact("Job applied", latest.job.title)}
-                {fact("Source", latest.source?.name ?? c.source?.name)}
-                {fact("Years experience", years)}
-                {fact("Notice period", c.noticePeriod)}
-                {fact("Reason", latest.rejectionReason?.name)}
-                {fact("Joining date", latest.joiningDate ? fmtDate(latest.joiningDate) : null)}
-              </div>
-              <StatusStepper
-                statuses={latest.job.pipelineTemplate.stages.map((x) => ({ id: x.id, name: x.name, kind: x.kind }))}
-                enteredAt={enteredAt}
-                currentId={latest.stageId}
-                days={daysSince(inStatusSince!)}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
+          <Tabs defaultValue="profile" className="gap-0">
+            <TabsList variant="line" className="w-full justify-start border-y px-6">
+              <TabsTrigger value="profile">Profile</TabsTrigger>
+              <TabsTrigger value="remarks">Remarks ({remarks.length})</TabsTrigger>
+              <TabsTrigger value="documents">Documents ({c.documents.length})</TabsTrigger>
+              {showApplications && <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>}
+            </TabsList>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <Tabs defaultValue="remarks">
-        <TabsList>
-          <TabsTrigger value="remarks">Remarks ({remarks.length})</TabsTrigger>
-          <TabsTrigger value="documents">Documents ({c.documents.length})</TabsTrigger>
-          {showApplications && <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>}
-          <TabsTrigger value="timeline">Timeline ({timeline.length})</TabsTrigger>
-        </TabsList>
+            <TabsContent value="profile" className="p-6">
+              <dl>
+                {detail("Email address", c.email && <a className="text-primary hover:underline" href={`mailto:${c.email}`}>{c.email}</a>)}
+                {detail("Phone number", c.phone && <a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>)}
+                {detail("Current employer", c.currentEmployer)}
+                {detail("Education", c.education)}
+                {detail("Years of experience", years)}
+                {detail("Notice period", c.noticePeriod)}
+                {detail("Expected salary", c.expectedSalary?.toString())}
+                {detail("LinkedIn", link(c.linkedinUrl))}
+                {detail("Portfolio", link(c.portfolioUrl))}
+                {detail("Paper CV location", c.paperLocation)}
+                {detail(
+                  "CV / Resume",
+                  cv && <>{cv.fileName} <span className="text-muted-foreground">({fmtSize(cv.sizeBytes)})</span></>,
+                  cv && <LinkButton variant="outline" size="sm" href={`/api/files/${cv.id}?download=1`} prefetch={false}><Download /> Download</LinkButton>,
+                )}
+              </dl>
+            </TabsContent>
 
-        {showApplications && <TabsContent value="applications">
-          <Card aria-labelledby="app-h">
-            <CardHeader><CardTitle id="app-h">Applications</CardTitle></CardHeader>
-            <CardContent>
+            {showApplications && <TabsContent value="applications" className="p-6">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -212,20 +189,15 @@ export default async function CandidateProfile({ params, searchParams }: { param
                       <TableCell>{a.joiningDate ? fmtDate(a.joiningDate) : "-"}</TableCell>
                     </TableRow>
                   ))}
-                  {c.applications.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No applications yet.</TableCell></TableRow>}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>}
+            </TabsContent>}
 
-        <TabsContent value="documents">
-          <Card aria-labelledby="doc-h">
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle id="doc-h">Documents</CardTitle>
-              {canWrite && <AddDocumentDialog candidateId={c.id} storageMode={mode} />}
-            </CardHeader>
-            <CardContent>
+            <TabsContent value="documents" className="space-y-4 p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-medium">Documents</h2>
+                {canWrite && <AddDocumentDialog candidateId={c.id} storageMode={mode} />}
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -274,14 +246,9 @@ export default async function CandidateProfile({ params, searchParams }: { param
                   {c.documents.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No documents yet.</TableCell></TableRow>}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
+            </TabsContent>
 
-        <TabsContent value="remarks">
-          <Card aria-labelledby="rem-h">
-            <CardHeader><CardTitle id="rem-h">Remarks</CardTitle></CardHeader>
-            <CardContent className="space-y-6">
+            <TabsContent value="remarks" className="space-y-4 p-6">
               {canWrite && (
                 <div className="rounded-lg border p-4">
                   <RemarkForm candidateId={c.id} />
@@ -300,9 +267,7 @@ export default async function CandidateProfile({ params, searchParams }: { param
                 <TableBody>
                   {remarks.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell className="max-w-md whitespace-pre-wrap break-words">
-                        {r.body}
-                      </TableCell>
+                      <TableCell className="max-w-md whitespace-pre-wrap break-words">{r.body}</TableCell>
                       <TableCell><Badge variant="outline">{r.type.charAt(0) + r.type.slice(1).toLowerCase()}</Badge></TableCell>
                       <TableCell>{r.author.name}</TableCell>
                       <TableCell>{fmtDateTime(r.createdAt, tz)}</TableCell>
@@ -323,72 +288,42 @@ export default async function CandidateProfile({ params, searchParams }: { param
                   {remarks.length === 0 && <TableRow><TableCell colSpan={isAdmin ? 5 : 4} className="text-muted-foreground">No remarks yet.</TableCell></TableRow>}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="timeline">
-          <Card aria-labelledby="tl-h">
-            <CardHeader><CardTitle id="tl-h">Timeline</CardTitle></CardHeader>
-            <CardContent>
-              <ol className="space-y-3 border-l pl-4">
-                {timeline.map((e, i) => (
-                  <li key={i} className="text-sm">
-                    <p className="text-xs text-muted-foreground">{fmtDateTime(e.at, tz)}</p>
-                    <p>{e.text}</p>
-                    {e.detail && <p className="whitespace-pre-wrap text-muted-foreground">{e.detail}</p>}
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+            </TabsContent>
+          </Tabs>
+        </Card>
 
         <aside className="space-y-4">
           <Card>
-            <CardHeader><CardTitle className="text-sm">Latest activity</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm">Key information</CardTitle></CardHeader>
             <CardContent>
-              <ol className="space-y-3">
-                {recent.map((e, i) => (
+              <dl className="divide-y">
+                {latest && info("Status", <StatusBadge name={latest.stage.name} kind={latest.stage.kind} />)}
+                {latest && inStatusSince && info("In this status", `${daysSince(inStatusSince)} day${daysSince(inStatusSince) === 1 ? "" : "s"}`)}
+                {latest && info("Position", latest.job.title)}
+                {latest && info("Applied on", fmtDate(latest.applyDate))}
+                {info("Applied via", latest?.source?.name ?? c.source?.name)}
+                {info("Reason", latest?.rejectionReason?.name)}
+                {info("Joining date", latest?.joiningDate ? fmtDate(latest.joiningDate) : null)}
+                {c.doNotRehire && info("Do not rehire", <Badge variant="destructive">Yes</Badge>)}
+                {!latest && info("Profile created", fmtDate(c.createdAt))}
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-sm">Timeline ({timeline.length})</CardTitle></CardHeader>
+            <CardContent>
+              <ol className="max-h-[28rem] space-y-3 overflow-y-auto border-l pl-4">
+                {timeline.map((e, i) => (
                   <li key={i} className="text-sm">
                     <p className="text-xs text-muted-foreground">{fmtDateTime(e.at, tz)}</p>
                     <p className="break-words">{e.text}</p>
+                    {e.detail && <p className="whitespace-pre-wrap break-words text-muted-foreground">{e.detail}</p>}
                   </li>
                 ))}
               </ol>
             </CardContent>
           </Card>
-          {hasPersonal && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm">Personal information</CardTitle></CardHeader>
-              <CardContent>
-                <dl>
-                  {row("Phone", c.phone && <a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>)}
-                  {row("Email", c.email && <a className="text-primary hover:underline" href={`mailto:${c.email}`}>{c.email}</a>)}
-                  {row("Current employer", c.currentEmployer)}
-                  {row("Expected salary", c.expectedSalary?.toString())}
-                  {row("LinkedIn", link(c.linkedinUrl))}
-                  {row("Portfolio", link(c.portfolioUrl))}
-                  {row("Paper CV", c.paperLocation)}
-                </dl>
-              </CardContent>
-            </Card>
-          )}
-          {hasEducation && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm">Education and experience</CardTitle></CardHeader>
-              <CardContent>
-                <dl>
-                  {row("Education", c.education)}
-                  {row("Years experience", years)}
-                </dl>
-              </CardContent>
-            </Card>
-          )}
-          {!hasPersonal && !hasEducation && (
-            <Card><CardContent className="text-sm text-muted-foreground">No contact details yet. Use Edit to add them.</CardContent></Card>
-          )}
         </aside>
       </div>
     </div>

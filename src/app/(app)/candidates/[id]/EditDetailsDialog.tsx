@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Pencil } from "lucide-react";
+import { useActionState } from "react";
 import { FormError } from "@/components/AuthCard";
 import { CheckboxField, SelectField } from "@/components/fields";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateDetails } from "./actions";
@@ -25,13 +24,9 @@ const TEXT = [
   ["linkedinUrl", "LinkedIn", "url"], ["portfolioUrl", "Portfolio", "url"],
 ] as const;
 
-export function EditDetailsDialog({ candidate, sources }: { candidate: Fields; sources: { value: string; label: string }[] }) {
-  const [open, setOpen] = useState(false);
+export function EditDetailsDialog({ candidate, sources, open, setOpen }: { candidate: Fields; sources: { value: string; label: string }[]; open: boolean; setOpen: (v: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
-        <Pencil /> Edit
-      </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Edit {candidate.name}</DialogTitle>

@@ -1,18 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DocumentForm } from "./Forms";
 
-export function UploadCvDialog({ candidateId, storageMode }: { candidateId: string; storageMode: "blob" | "local" }) {
-  const [open, setOpen] = useState(false);
+export function UploadCvDialog({ candidateId, storageMode, open, setOpen }: { candidateId: string; storageMode: "blob" | "local"; open: boolean; setOpen: (v: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
-        <Upload /> Upload CV
-      </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Upload CV</DialogTitle>

@@ -1,11 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import { FormError } from "@/components/AuthCard";
 import { SelectField } from "@/components/fields";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { changeStatus } from "./actions";
@@ -13,13 +12,9 @@ import { changeStatus } from "./actions";
 type Stage = { id: string; name: string; kind: string };
 type App = { id: string; title: string; currentStageId: string; currentStage: string; stages: Stage[] };
 
-export function UpdateStatusDialog({ candidateId, apps, reasons }: { candidateId: string; apps: App[]; reasons: { id: string; name: string }[] }) {
-  const [open, setOpen] = useState(false);
+export function UpdateStatusDialog({ candidateId, apps, reasons, open, setOpen }: { candidateId: string; apps: App[]; reasons: { id: string; name: string }[]; open: boolean; setOpen: (v: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" />}>
-        <RefreshCw /> Update status
-      </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Update status</DialogTitle>
