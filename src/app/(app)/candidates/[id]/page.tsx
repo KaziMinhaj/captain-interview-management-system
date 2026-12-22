@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/authz";
 import { canViewCandidate } from "@/lib/access";
 import { requireUser } from "@/lib/session";
-import { fmtDate, fmtDateTime, fmtSize, safeBack } from "@/lib/format";
+import { daysSince, fmtDate, fmtDateTime, fmtSize, safeBack } from "@/lib/format";
 import { storageMode } from "@/lib/storage";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { LinkButton } from "@/components/LinkButton";
@@ -16,7 +16,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { removeDocument, removeRemark } from "./actions";
-import { AddRemarkDialog } from "./AddRemarkDialog";
+import { RemarkForm } from "./Forms";
+import { StatusStepper } from "./StatusStepper";
 import { UploadCvDialog } from "./UploadCvDialog";
 import { AddDocumentDialog } from "./AddDocumentDialog";
 import { EditDetailsDialog } from "./EditDetailsDialog";
@@ -87,23 +88,58 @@ export default async function CandidateProfile({ params, searchParams }: { param
     }));
   const cv = c.documents.find((d) => d.type === "CV");
   const initials = c.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
-  const row = (label: string, value: ReactNode) => (
-    <div className="flex items-start justify-between gap-3 border-b py-2 text-sm">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words text-right">{value || "-"}</dd>
-    </div>
-  );
+  const row = (label: string, value: ReactNode) =>
+    value ? (
+      <div className="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-b-0">
+        <dt className="shrink-0 text-muted-foreground">{label}</dt>
+        <dd className="min-w-0 break-words text-right">{value}</dd>
+      </div>
+    ) : null;
   const link = (url: string | null) => (url ? <a className="text-primary hover:underline" href={url} target="_blank" rel="noreferrer">{url.replace(/^https?:\/\//, "")}</a> : null);
+  const fact = (label: string, value: ReactNode) =>
+    value ? (
+      <div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="text-sm font-medium">{value}</div>
+      </div>
+    ) : null;
+  const enteredAt: Record<string, Date> = {};
+  for (const sc of latest?.stageChanges ?? []) {
+    if (!enteredAt[sc.toStageId] || sc.createdAt > enteredAt[sc.toStageId]) enteredAt[sc.toStageId] = sc.createdAt;
+  }
+  const inStatusSince = latest ? (enteredAt[latest.stageId] ?? latest.applyDate) : null;
+  const years = c.yearsExperience?.toString();
+  const hasPersonal = !!(c.phone || c.email || c.currentEmployer || c.expectedSalary || c.linkedinUrl || c.portfolioUrl || c.paperLocation);
+  const hasEducation = !!(c.education || years);
 
   return (
     <div className="space-y-4">
       <LinkButton href={back} variant="link" size="sm" className="-ml-2">← Back to Candidates</LinkButton>
 
       <Card>
-        <CardContent className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <div className="flex flex-col items-center gap-3 text-center">
-            {canWrite && (
-              <div className="flex w-full justify-end">
+        <CardContent className="space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar className="size-16"><AvatarFallback className="text-xl">{initials}</AvatarFallback></Avatar>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-semibold">{c.name}</h1>
+                  {latest && <StatusBadge name={latest.stage.name} kind={latest.stage.kind} />}
+                  {c.doNotRehire && <Badge variant="destructive">Do not rehire</Badge>}
+                </div>
+                {(c.currentEmployer || c.education) && (
+                  <p className="text-sm text-muted-foreground">{[c.currentEmployer, c.education].filter(Boolean).join(" \u00b7 ")}</p>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {cv ? (
+                <LinkButton href={`/api/files/${cv.id}?download=1`} prefetch={false}><Download /> Download CV</LinkButton>
+              ) : (
+                canWrite && <UploadCvDialog candidateId={c.id} storageMode={mode} />
+              )}
+              {statusApps.length > 0 && <UpdateStatusDialog candidateId={c.id} apps={statusApps} reasons={reasons} />}
+              {canWrite && (
                 <EditDetailsDialog
                   sources={sources.map((x) => ({ value: x.id, label: x.name }))}
                   candidate={{
@@ -113,58 +149,36 @@ export default async function CandidateProfile({ params, searchParams }: { param
                     portfolioUrl: c.portfolioUrl ?? "", sourceId: c.sourceId ?? "", doNotRehire: c.doNotRehire,
                   }}
                 />
-              </div>
-            )}
-            <Avatar className="size-20"><AvatarFallback className="text-2xl">{initials}</AvatarFallback></Avatar>
-            <h1 className="text-xl font-semibold">{c.name}</h1>
-            <div className="flex flex-wrap justify-center gap-2">
-              {latest && <StatusBadge name={latest.stage.name} kind={latest.stage.kind} />}
-              {c.doNotRehire && <Badge variant="destructive">Do not rehire</Badge>}
-            </div>
-            {latest && (
-              <p className="text-sm text-muted-foreground">
-                Applied on <span className="font-medium text-foreground">{fmtDate(latest.applyDate)}</span>
-                {latest.source ? ` via ${latest.source.name}` : ""} for {latest.job.title}
-              </p>
-            )}
-            <div className="grid w-full grid-cols-2 gap-2 rounded-lg bg-muted p-3 text-sm">
-              <div><div className="font-medium">{c.yearsExperience?.toString() ?? "-"}</div><div className="text-xs text-muted-foreground">Years experience</div></div>
-              <div><div className="font-medium">{c.noticePeriod || "-"}</div><div className="text-xs text-muted-foreground">Notice period</div></div>
-            </div>
-            <div className="grid w-full gap-2">
-              {cv ? (
-                <LinkButton href={`/api/files/${cv.id}?download=1`} prefetch={false} className="w-full">Download CV</LinkButton>
-              ) : (
-                canWrite && <UploadCvDialog candidateId={c.id} storageMode={mode} />
-              )}
-              {statusApps.length > 0 && (
-                <UpdateStatusDialog candidateId={c.id} apps={statusApps} reasons={reasons} />
               )}
             </div>
           </div>
 
-          <div className="lg:border-l lg:pl-6">
-            <h2 className="mb-2 text-sm font-semibold">Contact and profile</h2>
-            <dl className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
-              {row("Phone", c.phone)}
-              {row("Email", c.email)}
-              {row("Current employer", c.currentEmployer)}
-              {row("Education", c.education)}
-              {row("Expected salary", c.expectedSalary?.toString())}
-              {row("Source", c.source?.name)}
-              {row("Paper CV", c.paperLocation)}
-              {row("LinkedIn", link(c.linkedinUrl))}
-              {row("Portfolio", link(c.portfolioUrl))}
-            </dl>
-          </div>
+          {latest && (
+            <>
+              <div className="flex flex-wrap gap-x-10 gap-y-3">
+                {fact("Applied on", fmtDate(latest.applyDate))}
+                {fact("Job applied", latest.job.title)}
+                {fact("Source", latest.source?.name ?? c.source?.name)}
+                {fact("Years experience", years)}
+                {fact("Notice period", c.noticePeriod)}
+              </div>
+              <StatusStepper
+                statuses={latest.job.pipelineTemplate.stages.map((x) => ({ id: x.id, name: x.name, kind: x.kind }))}
+                enteredAt={enteredAt}
+                currentId={latest.stageId}
+                days={daysSince(inStatusSince!)}
+              />
+            </>
+          )}
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="applications">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <Tabs defaultValue="remarks">
         <TabsList>
-          <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>
-          <TabsTrigger value="documents">Documents ({c.documents.length})</TabsTrigger>
           <TabsTrigger value="remarks">Remarks ({remarks.length})</TabsTrigger>
+          <TabsTrigger value="documents">Documents ({c.documents.length})</TabsTrigger>
+          <TabsTrigger value="applications">Applications ({c.applications.length})</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
         </TabsList>
 
@@ -262,11 +276,13 @@ export default async function CandidateProfile({ params, searchParams }: { param
 
         <TabsContent value="remarks">
           <Card aria-labelledby="rem-h">
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle id="rem-h">Remarks</CardTitle>
-              {canWrite && <AddRemarkDialog candidateId={c.id} />}
-            </CardHeader>
-            <CardContent>
+            <CardHeader><CardTitle id="rem-h">Remarks</CardTitle></CardHeader>
+            <CardContent className="space-y-6">
+              {canWrite && (
+                <div className="rounded-lg border p-4">
+                  <RemarkForm candidateId={c.id} />
+                </div>
+              )}
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -324,6 +340,40 @@ export default async function CandidateProfile({ params, searchParams }: { param
           </Card>
         </TabsContent>
       </Tabs>
+
+        <aside className="space-y-4">
+          {hasPersonal && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm">Personal information</CardTitle></CardHeader>
+              <CardContent>
+                <dl>
+                  {row("Phone", c.phone && <a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>)}
+                  {row("Email", c.email && <a className="text-primary hover:underline" href={`mailto:${c.email}`}>{c.email}</a>)}
+                  {row("Current employer", c.currentEmployer)}
+                  {row("Expected salary", c.expectedSalary?.toString())}
+                  {row("LinkedIn", link(c.linkedinUrl))}
+                  {row("Portfolio", link(c.portfolioUrl))}
+                  {row("Paper CV", c.paperLocation)}
+                </dl>
+              </CardContent>
+            </Card>
+          )}
+          {hasEducation && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm">Education and experience</CardTitle></CardHeader>
+              <CardContent>
+                <dl>
+                  {row("Education", c.education)}
+                  {row("Years experience", years)}
+                </dl>
+              </CardContent>
+            </Card>
+          )}
+          {!hasPersonal && !hasEducation && (
+            <Card><CardContent className="text-sm text-muted-foreground">No contact details yet. Use Edit to add them.</CardContent></Card>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

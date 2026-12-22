@@ -10,7 +10,7 @@ export function UploadCvDialog({ candidateId, storageMode }: { candidateId: stri
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button className="w-full" />}>
+      <DialogTrigger render={<Button />}>
         <Upload /> Upload CV
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

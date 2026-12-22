@@ -16,3 +16,6 @@ export function safeBack(from: string | undefined, fallback = "/"): string {
   if (from && (from.startsWith("/?") || from === "/")) return from;
   return fallback;
 }
+
+/** Whole days from `d` until now (never negative). */
+export const daysSince = (d: Date) => Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));

@@ -17,7 +17,7 @@ export function UpdateStatusDialog({ candidateId, apps, reasons }: { candidateId
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" className="w-full" />}>
+      <DialogTrigger render={<Button variant="outline" />}>
         <RefreshCw /> Update status
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
