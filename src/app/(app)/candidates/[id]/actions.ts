@@ -38,23 +38,12 @@ async function writer(candidateId: string) {
   return user;
 }
 
-const num = (min: number, max: number) =>
-  z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().min(min).max(max).optional());
-
 const detailsSchema = z.object({
   candidateId: z.string(),
   name: z.string().trim().min(1, "Enter a name.").max(120),
   phone: z.string().trim().max(40).optional(),
   email: z.string().trim().max(160).optional(),
-  currentEmployer: z.string().trim().max(120).optional(),
-  education: z.string().trim().max(300).optional(),
-  noticePeriod: z.string().trim().max(80).optional(),
-  linkedinUrl: z.string().trim().max(300).optional(),
-  portfolioUrl: z.string().trim().max(300).optional(),
-  paperLocation: z.string().trim().max(120).optional(),
   sourceId: z.string().optional(),
-  yearsExperience: num(0, 70),
-  expectedSalary: num(0, 1e9),
 });
 
 export async function updateDetails(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -75,15 +64,7 @@ export async function updateDetails(_p: ActionState, form: FormData): Promise<Ac
         emailNormalized: normalizeEmail(email),
         phone,
         phoneNormalized: normalizePhone(phone),
-        currentEmployer: d.currentEmployer || null,
-        education: d.education || null,
-        noticePeriod: d.noticePeriod || null,
-        linkedinUrl: d.linkedinUrl || null,
-        portfolioUrl: d.portfolioUrl || null,
-        paperLocation: d.paperLocation || null,
         sourceId: d.sourceId || null,
-        yearsExperience: d.yearsExperience ?? null,
-        expectedSalary: d.expectedSalary ?? null,
         doNotRehire,
       },
     });

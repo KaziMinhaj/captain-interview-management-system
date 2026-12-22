@@ -11,18 +11,10 @@ import { updateDetails } from "./actions";
 
 type Fields = {
   id: string;
-  name: string; phone: string; email: string; currentEmployer: string; yearsExperience: string;
-  education: string; expectedSalary: string; noticePeriod: string; paperLocation: string;
-  linkedinUrl: string; portfolioUrl: string; sourceId: string; doNotRehire: boolean;
+  name: string; phone: string; email: string; sourceId: string; doNotRehire: boolean;
 };
 
-const TEXT = [
-  ["name", "Name", "text"], ["phone", "Phone", "tel"], ["email", "Email", "email"],
-  ["currentEmployer", "Current employer", "text"], ["yearsExperience", "Years of experience", "number"],
-  ["education", "Education", "text"], ["expectedSalary", "Expected salary", "number"],
-  ["noticePeriod", "Notice period", "text"], ["paperLocation", "Paper CV location", "text"],
-  ["linkedinUrl", "LinkedIn", "url"], ["portfolioUrl", "Portfolio", "url"],
-] as const;
+const TEXT = [["name", "Name", "text"], ["phone", "Phone", "tel"], ["email", "Email", "email"]] as const;
 
 export function EditDetailsDialog({ candidate, sources, open, setOpen }: { candidate: Fields; sources: { value: string; label: string }[]; open: boolean; setOpen: (v: boolean) => void }) {
   return (
@@ -52,7 +44,7 @@ function Form({ candidate, sources, onClose }: { candidate: Fields; sources: { v
         {TEXT.map(([n, l, t]) => (
           <div key={n} className="space-y-1.5">
             <Label htmlFor={`d-${n}`}>{l}</Label>
-            <Input id={`d-${n}`} name={n} type={t} step={t === "number" ? "any" : undefined} defaultValue={candidate[n]} />
+            <Input id={`d-${n}`} name={n} type={t} defaultValue={candidate[n]} />
           </div>
         ))}
         <div className="space-y-1.5">

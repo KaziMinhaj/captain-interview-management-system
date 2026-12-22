@@ -100,13 +100,11 @@ export default async function CandidateProfile({ params, searchParams }: { param
         <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
       </div>
     ) : null;
-  const link = (url: string | null) => (url ? <a className="text-primary hover:underline" href={url} target="_blank" rel="noreferrer">{url.replace(/^https?:\/\//, "")}</a> : null);
   const enteredAt: Record<string, Date> = {};
   for (const sc of latest?.stageChanges ?? []) {
     if (!enteredAt[sc.toStageId] || sc.createdAt > enteredAt[sc.toStageId]) enteredAt[sc.toStageId] = sc.createdAt;
   }
   const inStatusSince = latest ? (enteredAt[latest.stageId] ?? latest.applyDate) : null;
-  const years = c.yearsExperience?.toString();
   const showApplications = c.applications.length > 1;
 
   return (
@@ -129,10 +127,7 @@ export default async function CandidateProfile({ params, searchParams }: { param
               edit={canWrite ? {
                 sources: sources.map((x) => ({ value: x.id, label: x.name })),
                 candidate: {
-                  id: c.id, name: c.name, phone: c.phone ?? "", email: c.email ?? "", currentEmployer: c.currentEmployer ?? "",
-                  yearsExperience: c.yearsExperience?.toString() ?? "", education: c.education ?? "", expectedSalary: c.expectedSalary?.toString() ?? "",
-                  noticePeriod: c.noticePeriod ?? "", paperLocation: c.paperLocation ?? "", linkedinUrl: c.linkedinUrl ?? "",
-                  portfolioUrl: c.portfolioUrl ?? "", sourceId: c.sourceId ?? "", doNotRehire: c.doNotRehire,
+                  id: c.id, name: c.name, phone: c.phone ?? "", email: c.email ?? "", sourceId: c.sourceId ?? "", doNotRehire: c.doNotRehire,
                 },
               } : null}
             />
@@ -150,14 +145,6 @@ export default async function CandidateProfile({ params, searchParams }: { param
               <dl>
                 {detail("Email address", c.email && <a className="text-primary hover:underline" href={`mailto:${c.email}`}>{c.email}</a>)}
                 {detail("Phone number", c.phone && <a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>)}
-                {detail("Current employer", c.currentEmployer)}
-                {detail("Education", c.education)}
-                {detail("Years of experience", years)}
-                {detail("Notice period", c.noticePeriod)}
-                {detail("Expected salary", c.expectedSalary?.toString())}
-                {detail("LinkedIn", link(c.linkedinUrl))}
-                {detail("Portfolio", link(c.portfolioUrl))}
-                {detail("Paper CV location", c.paperLocation)}
                 {detail(
                   "CV / Resume",
                   cv && <>{cv.fileName} <span className="text-muted-foreground">({fmtSize(cv.sizeBytes)})</span></>,
