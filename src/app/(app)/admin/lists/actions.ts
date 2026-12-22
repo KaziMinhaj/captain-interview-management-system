@@ -7,7 +7,7 @@ import { audit } from "@/lib/audit";
 import { requireCan } from "@/lib/session";
 
 const nameSchema = z.string().trim().min(1).max(80);
-const kindSchema = z.enum(["source", "reason", "tag"]);
+const kindSchema = z.enum(["source", "reason"]);
 
 export async function addItem(form: FormData) {
   const admin = await requireCan("lists.manage");
@@ -16,8 +16,7 @@ export async function addItem(form: FormData) {
   const data = { name };
   const row =
     kind === "source" ? await db.source.upsert({ where: { name }, update: { active: true }, create: data })
-    : kind === "reason" ? await db.rejectionReason.upsert({ where: { name }, update: { active: true }, create: data })
-    : await db.tag.upsert({ where: { name }, update: {}, create: data });
+    : await db.rejectionReason.upsert({ where: { name }, update: { active: true }, create: data });
   await audit({ actorId: admin.id, action: `list.${kind}_added`, targetId: row.id, meta: { name } });
   revalidatePath("/admin/lists");
 }
@@ -51,12 +50,4 @@ export async function removeItem(_prev: { error?: string } | undefined, form: Fo
   }
   revalidatePath("/admin/lists");
   return undefined;
-}
-
-export async function deleteTag(form: FormData) {
-  const admin = await requireCan("lists.manage");
-  const id = String(form.get("id"));
-  const tag = await db.tag.delete({ where: { id } });
-  await audit({ actorId: admin.id, action: "list.tag_deleted", targetId: id, meta: { name: tag.name } });
-  revalidatePath("/admin/lists");
 }

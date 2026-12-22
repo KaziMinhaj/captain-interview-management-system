@@ -6,7 +6,6 @@ export type ListParams = {
   status: string; // stage name
   job: string;
   source: string;
-  tag: string;
   from: string; // apply date range
   to: string;
   sort: SortKey;
@@ -35,7 +34,6 @@ export function parseListParams(sp: Record<string, string | string[] | undefined
     status: one(sp.status),
     job: one(sp.job),
     source: one(sp.source),
-    tag: one(sp.tag),
     from: isDate(one(sp.from)) ? one(sp.from) : "",
     to: isDate(one(sp.to)) ? one(sp.to) : "",
     sort: sort in SORTS ? sort : "applyDate",

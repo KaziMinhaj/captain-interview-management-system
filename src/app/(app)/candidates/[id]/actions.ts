@@ -173,25 +173,3 @@ export async function addDocuments(_p: ActionState, form: FormData): Promise<Act
   });
 }
 
-export async function addTag(_p: ActionState, form: FormData): Promise<ActionState> {
-  return run(async () => {
-    const d = z.object({ candidateId: z.string(), name: z.string().trim().min(1, "Enter a tag.").max(40) }).parse(Object.fromEntries(form));
-    const user = await writer(d.candidateId);
-    const tag = await db.tag.upsert({ where: { name: d.name }, update: {}, create: { name: d.name } });
-    await db.candidateTag.upsert({
-      where: { candidateId_tagId: { candidateId: d.candidateId, tagId: tag.id } },
-      update: {},
-      create: { candidateId: d.candidateId, tagId: tag.id },
-    });
-    await audit({ actorId: user.id, action: "candidate.tag_added", targetType: "Candidate", targetId: d.candidateId, meta: { tag: d.name } });
-    revalidatePath(`/candidates/${d.candidateId}`);
-  });
-}
-
-export async function removeTag(form: FormData) {
-  const candidateId = String(form.get("candidateId"));
-  const user = await writer(candidateId);
-  await db.candidateTag.deleteMany({ where: { candidateId, tagId: String(form.get("tagId")) } });
-  await audit({ actorId: user.id, action: "candidate.tag_removed", targetType: "Candidate", targetId: candidateId });
-  revalidatePath(`/candidates/${candidateId}`);
-}

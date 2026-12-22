@@ -15,7 +15,7 @@ export type PermissionDef = {
 export const PERMISSIONS = [
   { key: "candidate.view", label: "View candidates", hint: "Open the candidate list, profiles and CV files.", group: "Candidates", scoped: true },
   { key: "candidate.create", label: "Add candidates", hint: "Add a candidate and upload their CV.", group: "Candidates" },
-  { key: "candidate.edit", label: "Edit candidates", hint: "Edit details, tags, remarks and documents on a profile.", group: "Candidates" },
+  { key: "candidate.edit", label: "Edit candidates", hint: "Edit details, remarks and documents on a profile.", group: "Candidates" },
   { key: "candidate.export", label: "Export candidates", hint: "Download the candidate list as CSV.", group: "Candidates" },
   { key: "application.move", label: "Change status", hint: "Move a candidate to another status (Called for interview, Rejected, ...).", group: "Candidates", scoped: true },
   { key: "remark.hide", label: "Hide remarks", hint: "Hide a remark from a profile.", group: "Candidates" },
@@ -24,7 +24,7 @@ export const PERMISSIONS = [
   { key: "job.edit", label: "Edit positions", hint: "Change a position's status.", group: "Positions", scoped: true },
   { key: "users.manage", label: "Manage users", hint: "Invite users, change their role, deactivate them.", group: "Administration" },
   { key: "roles.manage", label: "Manage roles", hint: "Add, edit and remove roles and their permissions.", group: "Administration" },
-  { key: "lists.manage", label: "Manage lists", hint: "Edit sources, rejection reasons and tags.", group: "Administration" },
+  { key: "lists.manage", label: "Manage lists", hint: "Edit sources and rejection reasons.", group: "Administration" },
   { key: "audit.view", label: "View audit log", hint: "Open the audit log.", group: "Administration" },
 ] as const satisfies readonly PermissionDef[];
 

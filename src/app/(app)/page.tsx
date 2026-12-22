@@ -30,12 +30,11 @@ function qs(p: ListParams, over: Partial<Record<keyof ListParams, string | numbe
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
   const p = parseListParams(await searchParams);
-  const [{ rows, total }, counts, jobs, sources, tags] = await Promise.all([
+  const [{ rows, total }, counts, jobs, sources] = await Promise.all([
     queryCandidates(user, p),
     statusCounts(user, p),
     db.job.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
     db.source.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
-    db.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const here = `/?${qs(p)}`;
@@ -74,7 +73,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
 
       <Card>
         <CardContent>
-          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-8" aria-label="Filters">
+          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7" aria-label="Filters">
             <div className="space-y-1.5 lg:col-span-2">
               <Label htmlFor="q">Search name, phone, email or CV text</Label>
               <Input id="q" name="q" defaultValue={p.q} />
@@ -86,10 +85,6 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
             <div className="space-y-1.5">
               <Label htmlFor="source">Source</Label>
               <SelectField id="source" name="source" options={opt(sources)} defaultValue={p.source} placeholder="All" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="tag">Tag</Label>
-              <SelectField id="tag" name="tag" options={opt(tags)} defaultValue={p.tag} placeholder="All" />
             </div>
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
               <Label htmlFor="range">Applied between</Label>

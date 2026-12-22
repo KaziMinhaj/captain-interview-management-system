@@ -48,7 +48,6 @@ function filters(p: ListParams, omitStatus: boolean): Prisma.Sql {
   if (p.status && !omitStatus) c.push(Prisma.sql`st."name" = ${p.status}`);
   if (p.job) c.push(Prisma.sql`pa."jobId" = ${p.job}`);
   if (p.source) c.push(Prisma.sql`COALESCE(pa."sourceId", c."sourceId") = ${p.source}`);
-  if (p.tag) c.push(Prisma.sql`EXISTS (SELECT 1 FROM "CandidateTag" ct WHERE ct."candidateId" = c.id AND ct."tagId" = ${p.tag})`);
   if (p.from) c.push(Prisma.sql`pa."applyDate" >= ${p.from}::date`);
   if (p.to) c.push(Prisma.sql`pa."applyDate" <= ${p.to}::date`);
   return Prisma.join(c, " AND ");
