@@ -73,7 +73,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
 
       <Card>
         <CardContent>
-          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7" aria-label="Filters">
+          <form method="get" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-8" aria-label="Filters">
             <div className="space-y-1.5 lg:col-span-2">
               <Label htmlFor="q">Search name, phone, email or CV text</Label>
               <Input id="q" name="q" defaultValue={p.q} />
